@@ -52,3 +52,11 @@ jobs:
           python kyb-sanctions-screener/kyb_screener.py --preview screen "Apple Inc" --country US --domain apple.com
           python kyb-sanctions-screener/kyb_screener.py --preview sanctions "Lazarus Group"
           python kyb-sanctions-screener/kyb_screener.py --preview wallet 0x098B716B8Aaf21512996dC57EB0615e2383E2f96
+
+      - name: Run GovCon Recompete Radar unit tests & live preview smoke check
+        run: |
+          python -m py_compile govcon-recompete-radar/govcon_radar.py govcon-recompete-radar/test_govcon_radar.py
+          python -m unittest discover -s govcon-recompete-radar -v
+          python govcon-recompete-radar/govcon_radar.py --preview contractor Palantir
+          python govcon-recompete-radar/govcon_radar.py --preview expiring 541511
+          python govcon-recompete-radar/govcon_radar.py --preview regulations "artificial intelligence"
