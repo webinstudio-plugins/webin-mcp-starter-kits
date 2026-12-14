@@ -8,7 +8,46 @@
 
 **Copy-paste MCP configs and zero-dependency Node 20+ / Python starter scripts** for **Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, OpenAI Agents SDK, LangGraph, and CrewAI** — powered by **Webin Studio's 12 live edge gateways (`112` paid APIs total · `112` free previews · 1-Click Free 25-Call Cross-Gateway Trial Key · `16` RapidAPI Hub Credit-Card Storefronts · `12` MCPize storefronts · `13/13` Official MCP Registry servers · `14` live playgrounds · `13` starter bots)** covering **Global Supply-Chain Weather, Natural Hazards (USGS Earthquakes & NASA EONET), Marine Sea-State, Air Quality & NOAA Space Weather Risk**, **Website Tech Stack (BuiltWith/Wappalyzer Alt), HTTP Security Headers Grader, TLS CT Subdomains & AI Crawler Policy**, **AI Citation Hallucination Verifier, OpenAlex 250M+ Papers, NCBI PubMed & arXiv Research**, **Open-Source Supply Chain, OpenSSF Scorecard, Google deps.dev License/Dependency Tree & Package Health**, **Domain Security, Email Deliverability (SPF/DMARC/DKIM/BIMI), ICANN RDAP WHOIS & RIPE BGP/RPKI ASN**, **US Fed Liquidity (TGA/ON RRP/SOFR), Treasury Debt, ECB FX & Global Macro**, **Real-Time CVE Triage, CISA KEV Active Exploits, FIRST EPSS & Google OSV SBOM**, **US Federal Contracts, Defense Awards, GovCon Recompete Radar & Federal Register**, **Global Corporate KYB (GLEIF LEI Ownership + 20,028 OFAC SDN & 1,063 Crypto Wallet Sanctions)**, **SEC EDGAR Form 4/13F/GAAP**, **US FDA & ClinicalTrials.gov v2 Biotech Catalysts**, **Korea KRX Foreign Flow**, **Polymarket × Kalshi Orderbook Arbitrage**, **AI Security Guardrails**, **DeFi/Onchain**, and **Structured Web Extraction**.
 
-No `npm install`. No `pip install`. No signup required to run the live previews, mint an instant 25-call free trial key (`POST /v1/trial-key`), or open the 14 browser playgrounds. Every script in [`examples/`](examples/), [`georisk-supplychain-radar/`](georisk-supplychain-radar/), [`web-asm-techstack-scanner/`](web-asm-techstack-scanner/), [`sci-citation-verifier/`](sci-citation-verifier/), [`oss-supplychain-gatekeeper/`](oss-supplychain-gatekeeper/), [`domain-email-bgp-auditor/`](domain-email-bgp-auditor/), [`fed-liquidity-macro-tracker/`](fed-liquidity-macro-tracker/), [`cve-kev-sbom-scanner/`](cve-kev-sbom-scanner/), [`govcon-recompete-radar/`](govcon-recompete-radar/), [`kyb-sanctions-screener/`](kyb-sanctions-screener/), and [`fda-biotech-catalyst-tracker/`](fda-biotech-catalyst-tracker/) hits our real production edge servers and is continuously verified in GitHub Actions.
+No `npm install`. No `pip install`. No signup required to run the live previews, launch the **1-command unified `webin-mcp` bridge (`webin-mcp-bridge/`)**, import our **1-click Postman Collection (`webin-studio-112-apis.postman_collection.json`)**, mint an instant 25-call free trial key (`POST /v1/trial-key`), or open the 14 browser playgrounds. Every script in [`webin-mcp-bridge/`](webin-mcp-bridge/), [`examples/`](examples/), [`georisk-supplychain-radar/`](georisk-supplychain-radar/), [`web-asm-techstack-scanner/`](web-asm-techstack-scanner/), [`sci-citation-verifier/`](sci-citation-verifier/), [`oss-supplychain-gatekeeper/`](oss-supplychain-gatekeeper/), [`domain-email-bgp-auditor/`](domain-email-bgp-auditor/), [`fed-liquidity-macro-tracker/`](fed-liquidity-macro-tracker/), [`cve-kev-sbom-scanner/`](cve-kev-sbom-scanner/), [`govcon-recompete-radar/`](govcon-recompete-radar/), [`kyb-sanctions-screener/`](kyb-sanctions-screener/), and [`fda-biotech-catalyst-tracker/`](fda-biotech-catalyst-tracker/) hits our real production edge servers and is continuously verified in GitHub Actions.
+
+---
+
+## NEW: 1-Command Unified MCP Bridge (`webin-mcp-bridge/`) + 1-Click Postman Collection
+
+Stop pasting 12 separate MCP URLs! **`webin-mcp`** aggregates all **12 live Webin Studio Cloudflare Workers gateways (`112` paid APIs)** into **1 zero-dependency MCP stdio server** (ready for **Node.js `npx`** and **Python `uvx` / `pip`**) with **automatic 25-call free trial key provisioning** (`WEBIN_TRIAL_...` cached in `~/.webin-mcp/credentials.json`):
+
+```bash
+# Claude Code (Node.js — zero dependencies, Node 20+)
+claude mcp add webin-mcp -- npx -y webin-mcp
+
+# Or Python (uvx / pip — zero dependencies, Python 3.9+)
+claude mcp add webin-mcp -- uvx --from ./webin-mcp-bridge webin-mcp
+
+# Or run directly from this repo immediately (0 installs)
+node webin-mcp-bridge/bin/webin-mcp.mjs --list-tools
+python webin-mcp-bridge/webin_mcp_bridge.py --list-tools
+```
+
+**Claude Desktop / Cursor / Windsurf / Cline (`mcpServers` JSON):**
+
+```json
+{
+  "mcpServers": {
+    "webin-mcp": {
+      "command": "npx",
+      "args": ["-y", "webin-mcp"],
+      "env": {
+        "WEBIN_API_KEY": ""
+      }
+    }
+  }
+}
+```
+
+- **13 Flagship Composite Read-Only Tools (`readOnlyHint: true`):** `webin_sec_edgar_intel`, `webin_fda_biotech_catalysts`, `webin_kyb_ofac_screen`, `webin_govcon_contracts`, `webin_cve_kev_triage`, `webin_fed_macro_liquidity`, `webin_domain_bgp_security`, `webin_oss_supplychain_audit`, `webin_ai_citation_verifier`, `webin_web_asm_techstack`, `webin_georisk_supplychain`, `webin_saas_ai_market_intel`, and `webin_account_status`.
+- **Zero-Friction PLG Conversion:** Auto-provisions 25 free cross-gateway calls on first run; when quota runs low (`<= 5` calls) or hits `HTTP 402/429`, surfaces a crisp upgrade link to the [**Polar.sh `$19/mo` All-Access Pro Key**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) (**all 12 gateways · 112 APIs · 10,000 calls/mo · instant automated key delivery**), plus RapidAPI Hub, MCPize, and Base Mainnet USDC x402.
+- **1-Click Postman Collection (All 12 Gateways · Auto-Trial Pre-Request Script):** Import [`webin-studio-112-apis.postman_collection.json`](webin-studio-112-apis.postman_collection.json) into Postman and click **Send** on any of the 30+ pre-built requests across all 12 gateways — the collection pre-request script automatically provisions & injects a free 25-call `WEBIN_TRIAL_...` key!
+- See [`webin-mcp-bridge/README.md`](webin-mcp-bridge/README.md) for full tool reference, `uvx`/`pip` setup, and E2E test commands.
 
 ---
 

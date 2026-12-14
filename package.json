@@ -16,6 +16,9 @@
   },
   "scripts": {
     "test": "node test/verify_kits.mjs",
+    "bridge:start": "node webin-mcp-bridge/bin/webin-mcp.mjs",
+    "bridge:test": "node --test webin-mcp-bridge/test/bridge.test.mjs",
+    "bridge:e2e": "node --test webin-mcp-bridge/test/live_e2e.test.mjs",
     "example:prediction": "node examples/01_prediction_market_odds_tracker.mjs",
     "example:security": "node examples/02_ai_security_guardrail_middleware.mjs",
     "example:korea": "node examples/03_korea_krx_stock_briefing.mjs",

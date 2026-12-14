@@ -150,3 +150,16 @@ jobs:
           retry_live python georisk-supplychain-radar/georisk_radar.py --preview quakes
           retry_live python georisk-supplychain-radar/georisk_radar.py --preview space
           retry_live python georisk-supplychain-radar/georisk_radar.py --preview risk Busan
+
+      - name: Run webin-mcp Unified 12-Gateway Bridge (Node + Python + Postman v2.1) unit & live E2E tests
+        run: |
+          python -m py_compile webin-mcp-bridge/webin_mcp_bridge.py webin-mcp-bridge/test_webin_mcp_bridge.py
+          node --test webin-mcp-bridge/test/bridge.test.mjs
+          node webin-mcp-bridge/bin/webin-mcp.mjs --version
+          node webin-mcp-bridge/bin/webin-mcp.mjs --list-tools
+          node webin-mcp-bridge/bin/webin-mcp.mjs --status
+          python webin-mcp-bridge/webin_mcp_bridge.py --version
+          python webin-mcp-bridge/webin_mcp_bridge.py --list-tools
+          WEBIN_CREDENTIALS_PATH=/tmp/webin-ci-credentials.json node --test webin-mcp-bridge/test/live_e2e.test.mjs
+          WEBIN_CREDENTIALS_PATH=/tmp/webin-ci-credentials.json WEBIN_RUN_LIVE_E2E=1 python -m unittest discover -s webin-mcp-bridge -v
+          rm -f /tmp/webin-ci-credentials.json

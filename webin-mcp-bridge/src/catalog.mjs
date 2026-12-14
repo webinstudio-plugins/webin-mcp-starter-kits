@@ -1,0 +1,1166 @@
+/**
+ * Webin Studio Unified MCP Bridge — 12 Gateways / 112 Paid APIs Catalog & Tool Definitions
+ * Zero external dependencies (Node.js 20+ stdlib only).
+ */
+
+export const BRIDGE_NAME = "webin-mcp";
+export const BRIDGE_VERSION = "1.0.0";
+export const MCP_PROTOCOL_VERSION = "2025-03-26";
+export const USER_AGENT = `webin-mcp/${BRIDGE_VERSION} (+https://github.com/webinstudio-plugins/webin-mcp-starter-kits)`;
+
+export const TRIAL_PROVISION_URL =
+  "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key";
+
+export const UPGRADE_LINKS = {
+  polarAllAccess19:
+    "https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K",
+  rapidApiHub: "https://rapidapi.com/organization/webinstudio-plugins",
+  mcpize: "https://mcpize.com/mcp/webin-intelligence-security-suite",
+  x402Manifest:
+    "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/.well-known/x402.json",
+  x402Network: "eip155:8453 (Base Mainnet USDC)",
+  portal: "https://webinstudio-plugins.github.io/webin-studio-products/",
+  support: "support@webinstudio.co.kr",
+};
+
+export const GATEWAYS = {
+  sec: {
+    id: "sec-edgar-api",
+    name: "SEC EDGAR Form 4, 13F & GAAP Financials",
+    baseUrl: "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  fda: {
+    id: "fda-clinical-api",
+    name: "US FDA Drug Approvals, Safety & ClinicalTrials.gov v2",
+    baseUrl: "https://webinstudio-fda-clinical-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  kyb: {
+    id: "kyb-sanctions-api",
+    name: "Global Corporate KYB, GLEIF LEI & OFAC SDN Sanctions",
+    baseUrl: "https://webinstudio-kyb-sanctions-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  govcon: {
+    id: "govcon-intel-api",
+    name: "US Federal Contracts, Defense Awards & GovCon Recompete",
+    baseUrl: "https://webinstudio-govcon-intel-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  cve: {
+    id: "cve-kev-intel-api",
+    name: "Real-Time CVE Triage, CISA KEV, FIRST EPSS & OSV SBOM",
+    baseUrl: "https://webinstudio-cve-kev-intel-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  macro: {
+    id: "macro-liquidity-api",
+    name: "US Fed Liquidity (TGA/ON RRP/SOFR), Treasury Debt & ECB FX",
+    baseUrl: "https://webinstudio-macro-liquidity-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  domain: {
+    id: "domain-bgp-intel-api",
+    name: "Domain Security, Email Auth (SPF/DMARC/BIMI), RDAP & BGP/RPKI",
+    baseUrl: "https://webinstudio-domain-bgp-intel-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  oss: {
+    id: "oss-supplychain-api",
+    name: "Open-Source Supply Chain, OpenSSF Scorecard & Google deps.dev",
+    baseUrl: "https://webinstudio-oss-supplychain-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  sci: {
+    id: "sci-citation-api",
+    name: "AI Citation Hallucination Verifier, OpenAlex, PubMed & arXiv",
+    baseUrl: "https://webinstudio-sci-citation-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  asm: {
+    id: "web-asm-techstack-api",
+    name: "Website Tech Stack, HTTP Security Headers, CT Subdomains & AI Policy",
+    baseUrl: "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  georisk: {
+    id: "georisk-weather-api",
+    name: "Global Supply-Chain Weather, USGS/NASA Hazards, Marine, AQI & Space",
+    baseUrl: "https://webinstudio-georisk-weather-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
+  x402: {
+    id: "x402-mcp-gateway",
+    name: "SaaS Pricing, 450+ AI Model Intel, <2ms Guardrails, Arb & Korea KRX",
+    baseUrl: "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev",
+    endpointsCount: 46,
+  },
+};
+
+export const TOTAL_GATEWAYS = Object.keys(GATEWAYS).length; // 12
+export const TOTAL_PAID_APIS = Object.values(GATEWAYS).reduce(
+  (sum, g) => sum + g.endpointsCount,
+  0
+); // 112
+
+const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: true,
+};
+
+function cleanObj(obj) {
+  const out = {};
+  for (const [k, v] of Object.entries(obj || {})) {
+    if (v !== undefined && v !== null && v !== "") {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+/**
+ * 12 Flagship Composite Vertical Gateway Tools + 1 Local Account Status Tool (13 total)
+ */
+export const TOOL_SPECS = [
+  {
+    name: "webin_sec_edgar_intel",
+    gatewayKey: "sec",
+    title: "SEC EDGAR Form 4 Insiders, 13F Hedge Funds & GAAP Financials",
+    description:
+      "Query real-time US SEC EDGAR Form 4 insider buying/selling, 13F institutional hedge fund holdings & QoQ diffs (30+ managers like berkshire, bridgewater, citadel, or any CIK), multi-year GAAP XBRL financials, company ticker/CIK resolution, recent 10-K/10-Q/8-K filings, or XBRL screener.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "SEC EDGAR Form 4, 13F & GAAP Financials",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "insider_trades",
+            "13f_holdings",
+            "financials",
+            "company_resolve",
+            "recent_filings",
+            "screener",
+          ],
+          description:
+            "Operation mode. Auto-selects '13f_holdings' if manager is provided; otherwise defaults to 'insider_trades'.",
+        },
+        ticker: {
+          type: "string",
+          description: "US stock ticker or CIK (e.g. TSLA, NVDA, AAPL).",
+        },
+        manager: {
+          type: "string",
+          description:
+            "13F manager slug (berkshire, bridgewater, citadel, pershing, scion, ark, etc.) or 10-digit SEC CIK.",
+        },
+        query: {
+          type: "string",
+          description: "Company name or ticker for company_resolve.",
+        },
+        period: {
+          type: "string",
+          description:
+            "Financial period ('annual' or 'quarterly' for financials, or e.g. 'CY2025' for screener).",
+        },
+        metric: {
+          type: "string",
+          description: "XBRL metric name for screener (e.g. Revenues, NetIncomeLoss).",
+        },
+        forms: {
+          type: "string",
+          description: "Comma-separated SEC form types (e.g. '10-K,10-Q,8-K,4').",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 50,
+          description: "Max records to return.",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.manager ? "13f_holdings" : args.metric ? "screener" : "insider_trades");
+      const map = {
+        insider_trades: "/v1/sec/insider-trades",
+        "13f_holdings": "/v1/sec/13f-holdings",
+        financials: "/v1/sec/financials",
+        company_resolve: "/v1/sec/company-resolve",
+        recent_filings: "/v1/sec/recent-filings",
+        screener: "/v1/sec/screener",
+      };
+      const path = map[mode] || map.insider_trades;
+      const body = cleanObj({
+        ticker: args.ticker,
+        manager: args.manager,
+        query: args.query,
+        period: args.period,
+        metric: args.metric,
+        forms: args.forms,
+        limit: args.limit,
+      });
+      if (mode === "insider_trades" && !body.ticker) body.ticker = "TSLA";
+      if (mode === "13f_holdings" && !body.manager) body.manager = "berkshire";
+      if (mode === "financials" && !body.ticker) body.ticker = "NVDA";
+      if (mode === "company_resolve" && !body.query) body.query = body.ticker || "AAPL";
+      if (mode === "recent_filings" && !body.ticker) body.ticker = "AAPL";
+      if (mode === "screener" && !body.metric) body.metric = "Revenues";
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_fda_biotech_catalysts",
+    gatewayKey: "fda",
+    title: "US FDA Biotech Catalysts, Drug Labels & ClinicalTrials.gov v2",
+    description:
+      "Query upcoming Phase 2/3 biotech catalysts & ClinicalTrials.gov v2 readouts, official FDA drug labels & boxed warnings (e.g. Ozempic, Keytruda), FAERS adverse events, FDA drug approvals, and active recalls.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "US FDA Biotech Catalysts & Drug Safety",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "catalyst_calendar",
+            "drug_label",
+            "clinical_trials",
+            "adverse_events",
+            "drug_approvals",
+            "drug_recalls",
+          ],
+          description:
+            "Operation mode. Auto-selects 'drug_label' if drug is provided without mode; defaults to 'catalyst_calendar'.",
+        },
+        drug: {
+          type: "string",
+          description: "US brand or generic drug name (e.g. Ozempic, Keytruda, semaglutide).",
+        },
+        sponsor: {
+          type: "string",
+          description: "Biopharma sponsor filter (e.g. Eli Lilly, Vertex, Amgen).",
+        },
+        condition: {
+          type: "string",
+          description: "Disease or therapeutic area filter (e.g. oncology, obesity).",
+        },
+        phase: {
+          type: "string",
+          description: "Clinical phase filter (e.g. PHASE2, PHASE3, PHASE2,PHASE3).",
+        },
+        monthsAhead: {
+          type: "integer",
+          minimum: 1,
+          maximum: 36,
+          description: "Catalyst lookahead window in months (default 6).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 50,
+          description: "Max results to return.",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode = args.mode || (args.drug ? "drug_label" : "catalyst_calendar");
+      const map = {
+        catalyst_calendar: "/v1/fda/catalyst-calendar",
+        drug_label: "/v1/fda/drug-label",
+        clinical_trials: "/v1/fda/clinical-trials",
+        adverse_events: "/v1/fda/adverse-events",
+        drug_approvals: "/v1/fda/drug-approvals",
+        drug_recalls: "/v1/fda/drug-recalls",
+      };
+      const path = map[mode] || map.catalyst_calendar;
+      const body = cleanObj({
+        drug: args.drug,
+        sponsor: args.sponsor,
+        condition: args.condition,
+        phase: args.phase,
+        monthsAhead: args.monthsAhead,
+        limit: args.limit,
+      });
+      if (mode === "drug_label" && !body.drug) body.drug = "Ozempic";
+      if (mode === "catalyst_calendar" && !body.monthsAhead) body.monthsAhead = 6;
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_kyb_ofac_screen",
+    gatewayKey: "kyb",
+    title: "Global Corporate KYB, GLEIF LEI Ownership & OFAC SDN Sanctions",
+    description:
+      "Screen companies, individuals, and crypto wallets against 20,000+ US Treasury OFAC SDN & Consolidated sanctions entries, verify GLEIF ISO 17442 LEI corporate identities & parent ownership trees, and generate SHA-256 compliance audit receipts.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "Global Corporate KYB & OFAC Sanctions Screener",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "screen_entity",
+            "sanctions_screen",
+            "wallet_sanctions",
+            "lei_lookup",
+            "ownership_tree",
+          ],
+          description:
+            "Operation mode. Auto-selects 'wallet_sanctions' if address is provided without name; defaults to 'screen_entity'.",
+        },
+        name: {
+          type: "string",
+          description: "Corporate legal name or individual name (e.g. Apple Inc, Lazarus Group).",
+        },
+        address: {
+          type: "string",
+          description: "Crypto wallet address (EVM 0x..., BTC, TRX, SOL, etc.) for OFAC SDN check.",
+        },
+        lei: {
+          type: "string",
+          description: "20-character ISO 17442 LEI identifier.",
+        },
+        country: {
+          type: "string",
+          description: "2-letter ISO-3166 country code (e.g. US, GB, DE).",
+        },
+        domain: {
+          type: "string",
+          description: "Corporate domain for live DNS/SPF/DMARC verification (e.g. apple.com).",
+        },
+        query: {
+          type: "string",
+          description: "Search query for lei_lookup.",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 50,
+          description: "Max matches to return.",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.address && !args.name
+          ? "wallet_sanctions"
+          : args.lei && !args.name
+            ? "ownership_tree"
+            : "screen_entity");
+      const map = {
+        screen_entity: "/v1/kyb/screen-entity",
+        sanctions_screen: "/v1/kyb/sanctions-screen",
+        wallet_sanctions: "/v1/kyb/wallet-sanctions",
+        lei_lookup: "/v1/kyb/lei-lookup",
+        ownership_tree: "/v1/kyb/ownership-tree",
+      };
+      const path = map[mode] || map.screen_entity;
+      const body = cleanObj({
+        name: args.name,
+        address: args.address,
+        wallet: args.address,
+        lei: args.lei,
+        country: args.country,
+        domain: args.domain,
+        query: args.query || args.name,
+        limit: args.limit,
+      });
+      if (mode === "screen_entity" && !body.name) body.name = "Apple Inc";
+      if (mode === "sanctions_screen" && !body.name) body.name = "Lazarus Group";
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_govcon_contracts",
+    gatewayKey: "govcon",
+    title: "US Federal Contracts, Defense Awards & GovCon Recompete Radar",
+    description:
+      "Search US federal contract awards (USAspending.gov), expiring recompete opportunities by NAICS code or agency, defense contractor profiles (e.g. Palantir, Anduril, Lockheed Martin), federal agency spending budgets, and Federal Register AI/defense regulations.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "US Federal Contracts & GovCon Recompete Radar",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "expiring_contracts",
+            "contractor_profile",
+            "awards_search",
+            "agency_spending",
+            "federal_regulations",
+            "top_contractors",
+          ],
+          description:
+            "Operation mode. Auto-selects 'contractor_profile' if name is provided; defaults to 'expiring_contracts'.",
+        },
+        naics: {
+          type: "string",
+          description: "NAICS industry code (e.g. 541511, 541512, 541330).",
+        },
+        name: {
+          type: "string",
+          description: "Federal contractor name (e.g. Palantir, SpaceX, Lockheed Martin).",
+        },
+        query: {
+          type: "string",
+          description: "Search query for awards, agency spending, or Federal Register regulations.",
+        },
+        agency: {
+          type: "string",
+          description: "Awarding federal agency filter (e.g. Defense, NASA, DHS).",
+        },
+        daysBack: {
+          type: "integer",
+          minimum: 30,
+          maximum: 1825,
+          description: "Lookback window in days (default 365).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 25,
+          description: "Max results to return.",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.name ? "contractor_profile" : args.query && !args.naics ? "awards_search" : "expiring_contracts");
+      const map = {
+        expiring_contracts: "/v1/govcon/expiring-contracts",
+        contractor_profile: "/v1/govcon/contractor-profile",
+        awards_search: "/v1/govcon/awards-search",
+        agency_spending: "/v1/govcon/agency-spending",
+        federal_regulations: "/v1/govcon/federal-regulations",
+        top_contractors: "/v1/govcon/top-contractors",
+      };
+      const path = map[mode] || map.expiring_contracts;
+      const body = cleanObj({
+        naics: args.naics,
+        name: args.name,
+        query: args.query,
+        agency: args.agency,
+        daysBack: args.daysBack,
+        limit: args.limit,
+      });
+      if (mode === "expiring_contracts" && !body.naics && !body.agency) body.naics = "541511";
+      if (mode === "contractor_profile" && !body.name) body.name = "Palantir";
+      if (mode === "agency_spending" && !body.query) body.query = body.agency || "Defense";
+      if (mode === "federal_regulations" && !body.query) body.query = "artificial intelligence";
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_cve_kev_triage",
+    gatewayKey: "cve",
+    title: "Real-Time CVE Triage, CISA KEV Active Exploits, FIRST EPSS & OSV SBOM",
+    description:
+      "Triage any CVE with live CISA KEV active-exploitation flags, FIRST EPSS exploit probability, CVSS severity, and remediation priority tiers (P0_ACTIVE_KEV to P3), or audit npm/PyPI/Go/Cargo/Maven packages against Google OSV.dev for known CVEs and fixed versions.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "CVE / CISA KEV / FIRST EPSS & OSV Triage",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "cve_triage",
+            "package_audit",
+            "cisa_kev_feed",
+            "epss_top",
+            "vendor_advisories",
+          ],
+          description:
+            "Operation mode. Auto-selects 'package_audit' if ecosystem/name are provided without cve; defaults to 'cve_triage'.",
+        },
+        cve: {
+          type: "string",
+          description: "Canonical CVE ID (e.g. CVE-2021-44228, CVE-2024-3400).",
+        },
+        ecosystem: {
+          type: "string",
+          description: "Package ecosystem (npm, PyPI, Go, Maven, crates.io, NuGet).",
+        },
+        name: {
+          type: "string",
+          description: "Package name to audit (e.g. lodash, requests, express).",
+        },
+        version: {
+          type: "string",
+          description: "Optional exact package version (e.g. 4.17.20).",
+        },
+        vendor: {
+          type: "string",
+          description: "Vendor name for vendor_advisories (e.g. Microsoft, Cisco).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 50,
+          description: "Max results to return.",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.name && !args.cve
+          ? "package_audit"
+          : args.vendor && !args.cve
+            ? "vendor_advisories"
+            : "cve_triage");
+      const map = {
+        cve_triage: "/v1/vuln/cve-triage",
+        package_audit: "/v1/vuln/package-audit",
+        cisa_kev_feed: "/v1/vuln/cisa-kev-feed",
+        epss_top: "/v1/vuln/epss-top",
+        vendor_advisories: "/v1/vuln/vendor-advisories",
+      };
+      const path = map[mode] || map.cve_triage;
+      const body = cleanObj({
+        cve: args.cve,
+        ecosystem: args.ecosystem,
+        name: args.name,
+        version: args.version,
+        vendor: args.vendor,
+        limit: args.limit,
+      });
+      if (mode === "cve_triage" && !body.cve) body.cve = "CVE-2021-44228";
+      if (mode === "package_audit") {
+        if (!body.ecosystem) body.ecosystem = "npm";
+        if (!body.name) body.name = "lodash";
+      }
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_fed_macro_liquidity",
+    gatewayKey: "macro",
+    title: "US Fed Net Liquidity (TGA/ON RRP/SOFR), Treasury Debt & ECB FX Macro",
+    description:
+      "Retrieve live US Federal Reserve Net Liquidity (SOMA - TGA - ON RRP) and liquidity regime, NY Fed SOFR/EFFR funding stress, US Treasury public debt, ECB FX cross-rates (USD/EUR/KRW/JPY), World Bank country macro indicators, or the unified macro dashboard.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "US Fed Liquidity & Global Macro Terminal",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "macro_dashboard",
+            "fed_liquidity",
+            "policy_rates",
+            "treasury_debt",
+            "fx_rates",
+            "country_macro",
+          ],
+          description: "Operation mode (defaults to 'macro_dashboard').",
+        },
+        days: {
+          type: "integer",
+          minimum: 2,
+          maximum: 180,
+          description: "Number of daily observations for fed_liquidity (default 30).",
+        },
+        base: {
+          type: "string",
+          description: "Base currency for FX rates (default USD).",
+        },
+        symbols: {
+          type: "string",
+          description: "Comma-separated quote currencies (e.g. 'EUR,KRW,JPY,GBP').",
+        },
+        countries: {
+          type: "string",
+          description: "Comma-separated ISO-3 country codes for country_macro (e.g. 'USA,KOR,JPN,DEU').",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode = args.mode || "macro_dashboard";
+      const map = {
+        macro_dashboard: "/v1/macro/macro-dashboard",
+        fed_liquidity: "/v1/macro/fed-liquidity",
+        policy_rates: "/v1/macro/policy-rates",
+        treasury_debt: "/v1/macro/treasury-debt",
+        fx_rates: "/v1/macro/fx-rates",
+        country_macro: "/v1/macro/country-macro",
+      };
+      const path = map[mode] || map.macro_dashboard;
+      const body = cleanObj({
+        days: args.days,
+        base: args.base,
+        symbols: args.symbols,
+        countries: args.countries,
+      });
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_domain_bgp_security",
+    gatewayKey: "domain",
+    title: "Domain Risk Triage, Email Auth (SPF/DMARC/BIMI), RDAP & BGP/RPKI",
+    description:
+      "Audit domain trust & phishing risk combining ICANN RDAP WHOIS age/locks, email deliverability & spoofing posture (MX/SPF/DMARC/DKIM/MTA-STS/BIMI), DNSSEC/CAA DNS security, and RIPE BGP origin ASN + RPKI ROA validation for IPs and ASNs.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "Domain Security, Email Auth & BGP/RPKI Intel",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "domain_risk_triage",
+            "email_deliverability",
+            "domain_whois",
+            "ip_bgp_intel",
+            "asn_profile",
+            "dns_security_audit",
+          ],
+          description:
+            "Operation mode. Auto-selects 'ip_bgp_intel' if ip is given, 'asn_profile' if asn is given; defaults to 'domain_risk_triage'.",
+        },
+        domain: {
+          type: "string",
+          description: "Target public domain (e.g. stripe.com, cloudflare.com).",
+        },
+        ip: {
+          type: "string",
+          description: "Public IPv4 or IPv6 address (e.g. 1.1.1.1, 8.8.8.8).",
+        },
+        asn: {
+          type: "string",
+          description: "Autonomous System Number (e.g. AS13335).",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.ip && !args.domain
+          ? "ip_bgp_intel"
+          : args.asn && !args.domain
+            ? "asn_profile"
+            : "domain_risk_triage");
+      const map = {
+        domain_risk_triage: "/v1/net/domain-risk-triage",
+        email_deliverability: "/v1/net/email-deliverability",
+        domain_whois: "/v1/net/domain-whois",
+        ip_bgp_intel: "/v1/net/ip-bgp-intel",
+        asn_profile: "/v1/net/asn-profile",
+        dns_security_audit: "/v1/net/dns-security-audit",
+      };
+      const path = map[mode] || map.domain_risk_triage;
+      const body = cleanObj({
+        domain: args.domain,
+        ip: args.ip,
+        asn: args.asn,
+      });
+      if (
+        ["domain_risk_triage", "email_deliverability", "domain_whois", "dns_security_audit"].includes(
+          mode
+        ) &&
+        !body.domain
+      ) {
+        body.domain = "stripe.com";
+      }
+      if (mode === "ip_bgp_intel" && !body.ip) body.ip = "1.1.1.1";
+      if (mode === "asn_profile" && !body.asn) body.asn = "AS13335";
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_oss_supplychain_audit",
+    gatewayKey: "oss",
+    title: "OSS Supply Chain Gatekeeper, OpenSSF Scorecard & Google deps.dev",
+    description:
+      "Pre-install AI coding agent security gatekeeper combining OpenSSF Scorecard posture, Google deps.dev transitive dependency trees, SPDX license compliance, package health & download velocity across npm, PyPI, Cargo, Go, Maven, and NuGet.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "OSS Supply Chain, OpenSSF & deps.dev Gatekeeper",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "supply_chain_triage",
+            "package_health",
+            "dependency_tree",
+            "openssf_scorecard",
+            "license_compliance",
+            "download_velocity",
+          ],
+          description:
+            "Operation mode. Auto-selects 'openssf_scorecard' if repo is passed, 'license_compliance' if packages is passed; defaults to 'supply_chain_triage'.",
+        },
+        ecosystem: {
+          type: "string",
+          enum: ["npm", "pypi", "cargo", "go", "maven", "nuget"],
+          description: "Package ecosystem (default npm).",
+        },
+        name: {
+          type: "string",
+          description: "Package name (e.g. express, lodash, requests, serde).",
+        },
+        version: {
+          type: "string",
+          description: "Optional exact package version.",
+        },
+        repo: {
+          type: "string",
+          description: "GitHub/GitLab repository for OpenSSF Scorecard (e.g. github.com/expressjs/express).",
+        },
+        packages: {
+          type: "string",
+          description:
+            "Comma-separated package specs for batch SPDX license check (e.g. 'npm:lodash@4.17.21,pypi:requests').",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.repo && !args.name
+          ? "openssf_scorecard"
+          : args.packages && !args.name
+            ? "license_compliance"
+            : "supply_chain_triage");
+      const map = {
+        supply_chain_triage: "/v1/oss/supply-chain-triage",
+        package_health: "/v1/oss/package-health",
+        dependency_tree: "/v1/oss/dependency-tree",
+        openssf_scorecard: "/v1/oss/openssf-scorecard",
+        license_compliance: "/v1/oss/license-compliance",
+        download_velocity: "/v1/oss/download-velocity",
+      };
+      const path = map[mode] || map.supply_chain_triage;
+      const body = cleanObj({
+        ecosystem: args.ecosystem,
+        name: args.name,
+        version: args.version,
+        repo: args.repo,
+        packages: args.packages,
+      });
+      if (mode === "openssf_scorecard") {
+        if (!body.repo) body.repo = "github.com/expressjs/express";
+      } else if (mode === "license_compliance") {
+        if (!body.packages) body.packages = "npm:lodash@4.17.21,pypi:requests,cargo:serde";
+      } else {
+        if (!body.ecosystem) body.ecosystem = "npm";
+        if (!body.name) body.name = "express";
+      }
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_ai_citation_verifier",
+    gatewayKey: "sci",
+    title: "AI Citation Hallucination Verifier, OpenAlex 250M+, PubMed & arXiv",
+    description:
+      "Verify academic citations and detect LLM-hallucinated or retracted papers against CrossRef + OpenAlex 250M+ works (VERIFIED_EXACT / RETRACTED_PAPER_WARNING / LIKELY_HALLUCINATED_FAKE), or search OpenAlex papers, author profiles, NCBI PubMed clinical articles, arXiv preprints, and research frontiers.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "AI Citation Verifier, OpenAlex, PubMed & arXiv",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "verify_citation",
+            "paper_search",
+            "author_profile",
+            "pubmed_clinical",
+            "arxiv_radar",
+            "topic_frontier",
+          ],
+          description:
+            "Operation mode. Auto-selects 'arxiv_radar' if category is passed; defaults to 'verify_citation'.",
+        },
+        doi: {
+          type: "string",
+          description: "Canonical DOI to verify (e.g. 10.1038/nature14539).",
+        },
+        title: {
+          type: "string",
+          description: "Paper title to cross-check for hallucination detection.",
+        },
+        author: {
+          type: "string",
+          description: "Author name for verification or author_profile lookup.",
+        },
+        year: {
+          type: "integer",
+          description: "Expected publication year (e.g. 2015).",
+        },
+        query: {
+          type: "string",
+          description: "Search query for paper_search, pubmed_clinical, or topic_frontier.",
+        },
+        category: {
+          type: "string",
+          description: "arXiv category for arxiv_radar (e.g. cs.AI, cs.LG, q-fin.TR).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 25,
+          description: "Max records to return.",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.category && !args.doi && !args.title
+          ? "arxiv_radar"
+          : args.query && !args.doi && !args.title
+            ? "paper_search"
+            : "verify_citation");
+      const map = {
+        verify_citation: "/v1/sci/verify-citation",
+        paper_search: "/v1/sci/paper-search",
+        author_profile: "/v1/sci/author-profile",
+        pubmed_clinical: "/v1/sci/pubmed-clinical",
+        arxiv_radar: "/v1/sci/arxiv-radar",
+        topic_frontier: "/v1/sci/topic-frontier",
+      };
+      const path = map[mode] || map.verify_citation;
+      const body = cleanObj({
+        doi: args.doi,
+        title: args.title,
+        author: args.author,
+        year: args.year,
+        query: args.query,
+        category: args.category,
+        limit: args.limit,
+      });
+      if (mode === "verify_citation" && !body.doi && !body.title) {
+        body.doi = "10.1038/nature14539";
+      }
+      if (mode === "arxiv_radar" && !body.category) body.category = "cs.AI";
+      if (mode === "pubmed_clinical" && !body.query) body.query = "semaglutide";
+      if (mode === "paper_search" && !body.query) body.query = "attention is all you need";
+      if (mode === "topic_frontier" && !body.query) body.query = "large language model";
+      if (mode === "author_profile" && !body.query && !body.author) body.query = "Yoshua Bengio";
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_web_asm_techstack",
+    gatewayKey: "asm",
+    title: "Website Tech Stack (75+ BuiltWith Alt), HTTP Security Headers & ASM",
+    description:
+      "Run full external Attack Surface Management (ASM) dossiers or targeted scans: fingerprint 75+ website technologies/frameworks/CDNs/SaaS signals, grade HTTP security headers (HSTS/CSP/CORS), discover TLS Certificate Transparency subdomains, audit AI crawler policies (robots.txt/llms.txt/security.txt), and trace HTTP redirect chains.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "Website Tech Stack & Security ASM Scanner",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "site_dossier",
+            "tech_stack",
+            "security_headers",
+            "ct_subdomains",
+            "ai_crawler_policy",
+            "redirect_chain",
+          ],
+          description:
+            "Operation mode. Defaults to 'site_dossier' (unified parallel ASM synthesis), or 'redirect_chain' if url is provided.",
+        },
+        domain: {
+          type: "string",
+          description: "Public FQDN domain to scan (e.g. stripe.com, cloudflare.com, github.com).",
+        },
+        url: {
+          type: "string",
+          description: "Full public HTTP/HTTPS URL for redirect_chain (e.g. http://stripe.com).",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode || (args.url && !args.domain ? "redirect_chain" : "site_dossier");
+      const map = {
+        site_dossier: "/v1/asm/site-dossier",
+        tech_stack: "/v1/asm/tech-stack",
+        security_headers: "/v1/asm/security-headers",
+        ct_subdomains: "/v1/asm/ct-subdomains",
+        ai_crawler_policy: "/v1/asm/ai-crawler-policy",
+        redirect_chain: "/v1/asm/redirect-chain",
+      };
+      const path = map[mode] || map.site_dossier;
+      const body = cleanObj({
+        domain: args.domain,
+        url: args.url,
+      });
+      if (mode === "redirect_chain") {
+        if (!body.url) body.url = body.domain ? `http://${body.domain}` : "http://stripe.com";
+      } else if (!body.domain) {
+        body.domain = "stripe.com";
+      }
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_georisk_supplychain",
+    gatewayKey: "georisk",
+    title: "Global Supply-Chain Weather, Natural Hazards, Marine, AQI & Space Risk",
+    description:
+      "Synthesize 6-source real-time supply-chain disruption risk for any port, city, or coordinates combining Open-Meteo operational weather (drone/aviation/road/crane suitability), CAMS US/EU Air Quality & WHO advisories, ECMWF WAM marine sea-state & Douglas Scale, USGS real-time earthquakes, NASA EONET hazards, and NOAA SWPC Kp geomagnetic storms.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "Global Supply-Chain GeoRisk & Weather Telemetry",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "supply_chain_risk",
+            "weather_ops",
+            "air_quality",
+            "marine_sea_state",
+            "earthquakes",
+            "space_weather",
+          ],
+          description: "Operation mode (defaults to 'supply_chain_risk').",
+        },
+        city: {
+          type: "string",
+          description: "Target supply-chain hub, port, or city name (e.g. Busan, Tokyo, Rotterdam).",
+        },
+        lat: {
+          type: "number",
+          description: "WGS-84 latitude (-90 to 90), used if city is omitted.",
+        },
+        lon: {
+          type: "number",
+          description: "WGS-84 longitude (-180 to 180), used if city is omitted.",
+        },
+        radius_km: {
+          type: "number",
+          description: "Hazard radius in km for supply_chain_risk (50-2500, default 500).",
+        },
+        days: {
+          type: "integer",
+          minimum: 1,
+          maximum: 30,
+          description: "Seismic lookback window in days (1-30, default 7).",
+        },
+        min_magnitude: {
+          type: "number",
+          description: "Minimum earthquake magnitude for earthquakes mode (e.g. 4.5).",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode = args.mode || "supply_chain_risk";
+      const map = {
+        supply_chain_risk: "/v1/geo/supply-chain-risk",
+        weather_ops: "/v1/geo/weather-ops",
+        air_quality: "/v1/geo/air-quality",
+        marine_sea_state: "/v1/geo/marine-sea-state",
+        earthquakes: "/v1/geo/earthquakes",
+        space_weather: "/v1/geo/space-weather",
+      };
+      const path = map[mode] || map.supply_chain_risk;
+      const body = cleanObj({
+        city: args.city,
+        lat: args.lat,
+        lon: args.lon,
+        radius_km: args.radius_km,
+        days: args.days,
+        min_magnitude: args.min_magnitude,
+      });
+      if (
+        ["supply_chain_risk", "weather_ops", "air_quality", "marine_sea_state"].includes(mode) &&
+        !body.city &&
+        body.lat === undefined
+      ) {
+        body.city = "Busan";
+      }
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_saas_ai_market_intel",
+    gatewayKey: "x402",
+    title: "SaaS Pricing Drift, 450+ AI Model Intel, <2ms Guardrails & Market Arb",
+    description:
+      "Access Webin Studio's 46-route core x402 gateway: live 450+ AI model token pricing & MCP security intelligence (ai_mcp_intel), SaaS pricing & changelog drift extraction (saas_pricing), <2ms prompt-injection/Unicode/PII firewall (guardrail_batch), Polymarket x Kalshi live arbitrage (prediction_arb_live), South Korea KRX investor flow (kr_investor_flow), and SSRF-safe structured web extraction (structured_web_extract).",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "SaaS Pricing, AI Model Intel, Guardrails & Market Arb",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "ai_mcp_intel",
+            "saas_pricing",
+            "guardrail_batch",
+            "prediction_arb_live",
+            "kr_investor_flow",
+            "structured_web_extract",
+          ],
+          description:
+            "Operation mode. Auto-selects 'saas_pricing' if pricingUrl/targets passed, 'guardrail_batch' if text passed, 'structured_web_extract' if url passed; defaults to 'ai_mcp_intel'.",
+        },
+        providerFilter: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional AI provider prefixes for ai_mcp_intel (e.g. ['openai', 'anthropic', 'google']).",
+        },
+        topModelsLimit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 50,
+          description: "Max ranked models to return (default 10).",
+        },
+        vendor: {
+          type: "string",
+          description: "SaaS vendor display name for saas_pricing (e.g. Linear, GitHub).",
+        },
+        pricingUrl: {
+          type: "string",
+          description: "Public HTTPS URL of a SaaS pricing page (e.g. https://linear.app/pricing).",
+        },
+        changelogUrl: {
+          type: "string",
+          description: "Optional public HTTPS URL of the SaaS changelog or RSS feed.",
+        },
+        targets: {
+          type: "array",
+          description: "Optional array of { vendor, pricingUrl, changelogUrl? } objects for batch saas_pricing.",
+          items: { type: "object" },
+        },
+        text: {
+          type: "string",
+          description: "Prompt or untrusted text to scan with <2ms guardrail_batch firewall.",
+        },
+        query: {
+          type: "string",
+          description: "Ticker/query for kr_investor_flow (e.g. 005930) or prediction_arb_live.",
+        },
+        url: {
+          type: "string",
+          description: "Public HTTPS URL for structured_web_extract.",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.pricingUrl || (Array.isArray(args.targets) && args.targets.length > 0)
+          ? "saas_pricing"
+          : args.text
+            ? "guardrail_batch"
+            : args.url
+              ? "structured_web_extract"
+              : "ai_mcp_intel");
+      const map = {
+        ai_mcp_intel: "/v1/ai-mcp-intel",
+        saas_pricing: "/v1/saas-pricing",
+        guardrail_batch: "/v1/guardrail-batch",
+        prediction_arb_live: "/v1/prediction-arb-live",
+        kr_investor_flow: "/v1/kr/investor-flow",
+        structured_web_extract: "/v1/structured-web-extract",
+      };
+      const path = map[mode] || map.ai_mcp_intel;
+      let body = {};
+      if (mode === "saas_pricing") {
+        const targets =
+          Array.isArray(args.targets) && args.targets.length > 0
+            ? args.targets
+            : [
+                cleanObj({
+                  vendor: args.vendor || "Linear",
+                  pricingUrl: args.pricingUrl || "https://linear.app/pricing",
+                  changelogUrl: args.changelogUrl,
+                }),
+              ];
+        body = { targets };
+      } else if (mode === "guardrail_batch") {
+        body = cleanObj({ text: args.text || "Hello world" });
+      } else if (mode === "kr_investor_flow") {
+        body = cleanObj({ query: args.query || "005930" });
+      } else if (mode === "structured_web_extract") {
+        body = cleanObj({ url: args.url || "https://linear.app/pricing" });
+      } else if (mode === "prediction_arb_live") {
+        body = cleanObj({ query: args.query });
+      } else {
+        body = cleanObj({
+          providerFilter: args.providerFilter,
+          topModelsLimit: args.topModelsLimit || 10,
+          includeMcpEcosystem: true,
+          includeSecurityAudit: true,
+        });
+      }
+      return { path, body };
+    },
+  },
+  {
+    name: "webin_account_status",
+    gatewayKey: null,
+    localOnly: true,
+    title: "Webin Studio Auth Status, Trial Quota & 12-Gateway Catalog",
+    description:
+      "Inspect your active Webin Studio API key source (WEBIN_API_KEY env vs auto-provisioned ~/.webin-mcp/credentials.json trial key), remaining free trial calls, full 12-gateway / 112-API catalog, and instant Polar.sh $19/mo All-Access Pro upgrade links. Never exposes raw secrets and consumes 0 API calls.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      openWorldHint: false,
+      title: "Webin Studio Account & 12-Gateway Status",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+  },
+];
+
+export const TOOL_SPEC_MAP = new Map(TOOL_SPECS.map((t) => [t.name, t]));
+
+export function getMcpToolsList() {
+  return TOOL_SPECS.map((t) => ({
+    name: t.name,
+    title: t.title,
+    description: t.description,
+    inputSchema: t.inputSchema,
+    annotations: t.annotations,
+  }));
+}

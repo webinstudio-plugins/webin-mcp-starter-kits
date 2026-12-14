@@ -1,0 +1,61 @@
+{
+  "name": "webin-mcp",
+  "version": "1.0.0",
+  "description": "Unified all-access MCP stdio bridge for Webin Studio's 12 live Cloudflare Workers edge gateways (112 commercial APIs) with automatic 25-call zero-signup trial provisioning.",
+  "type": "module",
+  "bin": {
+    "webin-mcp": "./bin/webin-mcp.mjs"
+  },
+  "main": "./src/server.mjs",
+  "exports": {
+    ".": "./src/server.mjs",
+    "./catalog": "./src/catalog.mjs",
+    "./credentials": "./src/credentials.mjs",
+    "./conversion": "./src/conversion.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node ./bin/webin-mcp.mjs",
+    "test": "node --test ./test/bridge.test.mjs",
+    "test:live": "node --test ./test/live_e2e.test.mjs",
+    "test:all": "node --test ./test/bridge.test.mjs ./test/live_e2e.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude-desktop",
+    "claude-code",
+    "cursor",
+    "windsurf",
+    "cline",
+    "x402",
+    "sec-edgar",
+    "fda",
+    "ofac-sanctions",
+    "cve-kev",
+    "fed-liquidity",
+    "oss-supply-chain",
+    "tech-stack",
+    "georisk",
+    "webin-studio"
+  ],
+  "author": "Webin Studio <support@webinstudio.co.kr>",
+  "license": "MIT",
+  "homepage": "https://webinstudio-plugins.github.io/webin-studio-products/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webinstudio-plugins/webin-mcp-starter-kits.git",
+    "directory": "webin-mcp-bridge"
+  },
+  "bugs": {
+    "url": "https://github.com/webinstudio-plugins/webin-mcp-starter-kits/issues"
+  }
+}
