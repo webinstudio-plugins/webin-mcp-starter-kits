@@ -118,3 +118,14 @@ jobs:
           python sci-citation-verifier/citation_verifier.py --preview pubmed semaglutide
           python sci-citation-verifier/citation_verifier.py --preview arxiv cs.AI
           python sci-citation-verifier/citation_verifier.py --preview frontier "GLP-1 receptor agonist"
+
+      - name: Run Website Tech Stack, HTTP Security Headers, TLS CT Subdomains & AI Crawler Policy Scanner unit tests & live preview smoke check
+        run: |
+          python -m py_compile web-asm-techstack-scanner/asm_scanner.py web-asm-techstack-scanner/test_asm_scanner.py
+          python -m unittest discover -s web-asm-techstack-scanner -v
+          python web-asm-techstack-scanner/asm_scanner.py --preview tech stripe.com
+          python web-asm-techstack-scanner/asm_scanner.py --preview headers stripe.com
+          python web-asm-techstack-scanner/asm_scanner.py --preview subdomains stripe.com
+          python web-asm-techstack-scanner/asm_scanner.py --preview ai-policy stripe.com
+          python web-asm-techstack-scanner/asm_scanner.py --preview redirects http://stripe.com
+          python web-asm-techstack-scanner/asm_scanner.py --preview dossier stripe.com
