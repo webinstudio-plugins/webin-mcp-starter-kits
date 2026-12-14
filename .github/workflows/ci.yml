@@ -80,3 +80,15 @@ jobs:
           python fed-liquidity-macro-tracker/macro_tracker.py --preview fx --base USD --symbols EUR,KRW,JPY,GBP,CNY
           python fed-liquidity-macro-tracker/macro_tracker.py --preview country --countries USA,KOR,JPN,DEU
           python fed-liquidity-macro-tracker/macro_tracker.py --preview dashboard
+
+      - name: Run Domain Security, Email Auth, RDAP & BGP/RPKI Auditor unit tests & live preview smoke check
+        run: |
+          python -m py_compile domain-email-bgp-auditor/domain_auditor.py domain-email-bgp-auditor/test_domain_auditor.py
+          python -m unittest discover -s domain-email-bgp-auditor -v
+          python domain-email-bgp-auditor/domain_auditor.py --preview email stripe.com
+          python domain-email-bgp-auditor/domain_auditor.py --preview email cloudflare.com
+          python domain-email-bgp-auditor/domain_auditor.py --preview whois stripe.com
+          python domain-email-bgp-auditor/domain_auditor.py --preview ip 1.1.1.1
+          python domain-email-bgp-auditor/domain_auditor.py --preview asn AS13335
+          python domain-email-bgp-auditor/domain_auditor.py --preview dns stripe.com
+          python domain-email-bgp-auditor/domain_auditor.py --preview triage stripe.com
