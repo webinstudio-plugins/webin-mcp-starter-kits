@@ -60,3 +60,12 @@ jobs:
           python govcon-recompete-radar/govcon_radar.py --preview contractor Palantir
           python govcon-recompete-radar/govcon_radar.py --preview expiring 541511
           python govcon-recompete-radar/govcon_radar.py --preview regulations "artificial intelligence"
+
+      - name: Run CVE KEV & OSV SBOM Scanner unit tests & live preview smoke check
+        run: |
+          python -m py_compile cve-kev-sbom-scanner/cve_scanner.py cve-kev-sbom-scanner/test_cve_scanner.py
+          python -m unittest discover -s cve-kev-sbom-scanner -v
+          python cve-kev-sbom-scanner/cve_scanner.py --preview cve CVE-2021-44228
+          python cve-kev-sbom-scanner/cve_scanner.py --preview package npm lodash 4.17.20
+          python cve-kev-sbom-scanner/cve_scanner.py --preview vendor Microsoft
+          python cve-kev-sbom-scanner/cve_scanner.py --preview sbom
