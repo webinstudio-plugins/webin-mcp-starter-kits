@@ -28,7 +28,7 @@ RAPIDAPI_STOREFRONT_URL = (
     "/api/us-federal-contracts-defense-awards-govcon-api"
 )
 POLAR_PRO_URL = "https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K"
-MCPIZE_URL = "https://mcpize.com/developers/webinstudio-plugins"
+MCPIZE_URL = "https://mcpize.com/mcp/us-federal-contracts-govcon-mcp"
 PLAYGROUND_URL = "https://webinstudio-plugins.github.io/webin-studio-products/govcon-radar.html"
 PRODUCTS_PORTAL_URL = "https://webinstudio-plugins.github.io/webin-studio-products/"
 USER_AGENT = (

@@ -112,7 +112,7 @@ Pass `--preview` anytime to force free zero-signup preview mode even when keys a
 | **Live Browser Playground** | **`$0`** Zero Signup (Recompete Radar, Contractor 360, Top Primes, Agency Budgets, Federal Register) | [**Open Live GovCon Radar (`govcon-radar.html`) →**](https://webinstudio-plugins.github.io/webin-studio-products/govcon-radar.html) |
 | **Polar.sh All-Access Pro Key** | **`$19/mo`** flat (unlocks **all 70 APIs across all 5 edge gateways**) | [**Get All-Access Pro Key →**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) |
 | **RapidAPI #9 Storefront** | **`$0` Free → Paid Tiers** (Credit Card) | [**US Federal Contracts, Defense Awards & GovCon API →**](https://rapidapi.com/webinstudio-plugins-webinstudio-plugins-default/api/us-federal-contracts-defense-awards-govcon-api) |
-| **MCPize #5 Managed MCP** | Claude Desktop / Cursor / VS Code (Stripe + Base USDC) | [**View Webin Studio on MCPize →**](https://mcpize.com/developers/webinstudio-plugins) |
+| **MCPize #5 Managed MCP** | Claude Desktop / Cursor / VS Code (Stripe + Base USDC) | [**US Federal Contracts & GovCon MCP →**](https://mcpize.com/mcp/us-federal-contracts-govcon-mcp) |
 | **Official MCP Registry (#6)** | `io.github.webinstudio-plugins/govcon-intel-mcp@1.0.0` | `POST https://webinstudio-govcon-intel-api.thenthenthen.workers.dev/mcp` |
 | **x402 Autonomous Agent Rail** | **`$0.01–$0.02`** Base Mainnet USDC (`eip155:8453`) | [x402 Manifest](https://webinstudio-govcon-intel-api.thenthenthen.workers.dev/.well-known/x402) |
 | **Webin Studio Product Portal** | 7 Live Playgrounds, 6 Starter Bots & OpenAPI Specs | [**Open Product Portal →**](https://webinstudio-plugins.github.io/webin-studio-products/) |
