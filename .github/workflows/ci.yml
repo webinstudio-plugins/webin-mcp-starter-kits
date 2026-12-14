@@ -69,3 +69,14 @@ jobs:
           python cve-kev-sbom-scanner/cve_scanner.py --preview package npm lodash 4.17.20
           python cve-kev-sbom-scanner/cve_scanner.py --preview vendor Microsoft
           python cve-kev-sbom-scanner/cve_scanner.py --preview sbom
+
+      - name: Run US Fed Liquidity & Global Macro Tracker unit tests & live preview smoke check
+        run: |
+          python -m py_compile fed-liquidity-macro-tracker/macro_tracker.py fed-liquidity-macro-tracker/test_macro_tracker.py
+          python -m unittest discover -s fed-liquidity-macro-tracker -v
+          python fed-liquidity-macro-tracker/macro_tracker.py --preview liquidity
+          python fed-liquidity-macro-tracker/macro_tracker.py --preview rates
+          python fed-liquidity-macro-tracker/macro_tracker.py --preview debt
+          python fed-liquidity-macro-tracker/macro_tracker.py --preview fx --base USD --symbols EUR,KRW,JPY,GBP,CNY
+          python fed-liquidity-macro-tracker/macro_tracker.py --preview country --countries USA,KOR,JPN,DEU
+          python fed-liquidity-macro-tracker/macro_tracker.py --preview dashboard
