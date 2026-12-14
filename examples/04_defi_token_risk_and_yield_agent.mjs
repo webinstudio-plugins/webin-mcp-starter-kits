@@ -69,8 +69,10 @@ async function main() {
 
   console.log("1) Pre-Trade Token Risk Verdict (`token-risk-verdict` — $0.005 Base USDC):");
   console.log(
-    `   Token    : ${token.name} (${token.symbol}) on ${token.chain} (chainId ${token.chainId})`
+    `   Token    : ${token.name ?? "Base ERC-20"} (${token.symbol ?? token.tokenAddress}) ` +
+      `on ${token.chain} (chainId ${token.chainId})`
   );
+  console.log(`   Contract : ${token.tokenAddress}`);
   console.log(
     `   Market   : Price ${formatUsd(token.market?.priceUsd)} | ` +
       `Liquidity ${formatUsd(token.market?.liquidityUsd)} | ` +
@@ -127,7 +129,8 @@ async function main() {
     JSON.stringify({
       ok: true,
       example: "04_defi_token_risk_and_yield_agent",
-      tokenSymbol: token.symbol,
+      tokenAddress: token.tokenAddress,
+      tokenSymbol: token.symbol ?? null,
       tokenVerdict: token.verdict,
       defiPoolsReturned: (defi.pools ?? []).length,
       ensResolved: ens.resolved,

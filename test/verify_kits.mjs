@@ -168,7 +168,14 @@ async function main() {
       file: "examples/04_defi_token_risk_and_yield_agent.mjs",
       verify: (summary) => {
         assert.equal(summary.ok, true);
-        assert.ok(typeof summary.tokenSymbol === "string" && summary.tokenSymbol.length > 0);
+        assert.ok(
+          typeof summary.tokenAddress === "string" && summary.tokenAddress.startsWith("0x"),
+          "Expected EVM tokenAddress"
+        );
+        assert.ok(
+          typeof summary.tokenVerdict === "string" && summary.tokenVerdict.length > 0,
+          "Expected live token risk verdict"
+        );
         assert.ok(summary.defiPoolsReturned >= 1, "Expected >=1 DeFi yield pools");
         assert.equal(summary.ensResolved, true, "Expected resolved ENS/Basename");
         assert.ok(summary.totalPipelinePriceUsd > 0 && summary.totalPipelinePriceUsd < 0.02);
