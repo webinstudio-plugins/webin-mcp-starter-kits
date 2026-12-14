@@ -105,3 +105,16 @@ jobs:
           python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview license npm:lodash@4.17.21,pypi:requests,cargo:serde
           python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview downloads pypi requests
           python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview triage npm express
+
+      - name: Run AI Citation Hallucination Verifier, OpenAlex, PubMed & arXiv Research unit tests & live preview smoke check
+        run: |
+          python -m py_compile sci-citation-verifier/citation_verifier.py sci-citation-verifier/test_citation_verifier.py
+          python -m unittest discover -s sci-citation-verifier -v
+          python sci-citation-verifier/citation_verifier.py --preview verify 10.1038/nature14539
+          python sci-citation-verifier/citation_verifier.py --preview verify "10.1016/S0140-6736(97)11096-0"
+          python sci-citation-verifier/citation_verifier.py --preview verify --title "Quantum Hyperdimensional Blockchain Neurology 2099" --author "FakeAuthor" --year 2025
+          python sci-citation-verifier/citation_verifier.py --preview search "attention is all you need"
+          python sci-citation-verifier/citation_verifier.py --preview author "Yoshua Bengio"
+          python sci-citation-verifier/citation_verifier.py --preview pubmed semaglutide
+          python sci-citation-verifier/citation_verifier.py --preview arxiv cs.AI
+          python sci-citation-verifier/citation_verifier.py --preview frontier "GLP-1 receptor agonist"
