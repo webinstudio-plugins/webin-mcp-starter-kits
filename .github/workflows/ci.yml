@@ -14,7 +14,7 @@ jobs:
   verify:
     name: Validate Configs & Run Live Starter Kits
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
 
     steps:
       - name: Checkout repository
@@ -40,92 +40,101 @@ jobs:
 
       - name: Run FDA Biotech Catalyst Tracker unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile fda-biotech-catalyst-tracker/fda_tracker.py fda-biotech-catalyst-tracker/test_fda_tracker.py
           python -m unittest discover -s fda-biotech-catalyst-tracker -v
-          python fda-biotech-catalyst-tracker/fda_tracker.py --preview catalysts --months 6 --phase PHASE3
-          python fda-biotech-catalyst-tracker/fda_tracker.py --preview label Ozempic
+          retry_live python fda-biotech-catalyst-tracker/fda_tracker.py --preview catalysts --months 6 --phase PHASE3
+          retry_live python fda-biotech-catalyst-tracker/fda_tracker.py --preview label Ozempic
 
       - name: Run Global KYB & OFAC Sanctions Screener unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile kyb-sanctions-screener/kyb_screener.py kyb-sanctions-screener/test_kyb_screener.py
           python -m unittest discover -s kyb-sanctions-screener -v
-          python kyb-sanctions-screener/kyb_screener.py --preview screen "Apple Inc" --country US --domain apple.com
-          python kyb-sanctions-screener/kyb_screener.py --preview sanctions "Lazarus Group"
-          python kyb-sanctions-screener/kyb_screener.py --preview wallet 0x098B716B8Aaf21512996dC57EB0615e2383E2f96
+          retry_live python kyb-sanctions-screener/kyb_screener.py --preview screen "Apple Inc" --country US --domain apple.com
+          retry_live python kyb-sanctions-screener/kyb_screener.py --preview sanctions "Lazarus Group"
+          retry_live python kyb-sanctions-screener/kyb_screener.py --preview wallet 0x098B716B8Aaf21512996dC57EB0615e2383E2f96
 
       - name: Run GovCon Recompete Radar unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile govcon-recompete-radar/govcon_radar.py govcon-recompete-radar/test_govcon_radar.py
           python -m unittest discover -s govcon-recompete-radar -v
-          python govcon-recompete-radar/govcon_radar.py --preview contractor Palantir
-          python govcon-recompete-radar/govcon_radar.py --preview expiring 541511
-          python govcon-recompete-radar/govcon_radar.py --preview regulations "artificial intelligence"
+          retry_live python govcon-recompete-radar/govcon_radar.py --preview contractor Palantir
+          retry_live python govcon-recompete-radar/govcon_radar.py --preview expiring 541511
+          retry_live python govcon-recompete-radar/govcon_radar.py --preview regulations "artificial intelligence"
 
       - name: Run CVE KEV & OSV SBOM Scanner unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile cve-kev-sbom-scanner/cve_scanner.py cve-kev-sbom-scanner/test_cve_scanner.py
           python -m unittest discover -s cve-kev-sbom-scanner -v
-          python cve-kev-sbom-scanner/cve_scanner.py --preview cve CVE-2021-44228
-          python cve-kev-sbom-scanner/cve_scanner.py --preview package npm lodash 4.17.20
-          python cve-kev-sbom-scanner/cve_scanner.py --preview vendor Microsoft
-          python cve-kev-sbom-scanner/cve_scanner.py --preview sbom
+          retry_live python cve-kev-sbom-scanner/cve_scanner.py --preview cve CVE-2021-44228
+          retry_live python cve-kev-sbom-scanner/cve_scanner.py --preview package npm lodash 4.17.20
+          retry_live python cve-kev-sbom-scanner/cve_scanner.py --preview vendor Microsoft
+          retry_live python cve-kev-sbom-scanner/cve_scanner.py --preview sbom
 
       - name: Run US Fed Liquidity & Global Macro Tracker unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile fed-liquidity-macro-tracker/macro_tracker.py fed-liquidity-macro-tracker/test_macro_tracker.py
           python -m unittest discover -s fed-liquidity-macro-tracker -v
-          python fed-liquidity-macro-tracker/macro_tracker.py --preview liquidity
-          python fed-liquidity-macro-tracker/macro_tracker.py --preview rates
-          python fed-liquidity-macro-tracker/macro_tracker.py --preview debt
-          python fed-liquidity-macro-tracker/macro_tracker.py --preview fx --base USD --symbols EUR,KRW,JPY,GBP,CNY
-          python fed-liquidity-macro-tracker/macro_tracker.py --preview country --countries USA,KOR,JPN,DEU
-          python fed-liquidity-macro-tracker/macro_tracker.py --preview dashboard
+          retry_live python fed-liquidity-macro-tracker/macro_tracker.py --preview liquidity
+          retry_live python fed-liquidity-macro-tracker/macro_tracker.py --preview rates
+          retry_live python fed-liquidity-macro-tracker/macro_tracker.py --preview debt
+          retry_live python fed-liquidity-macro-tracker/macro_tracker.py --preview fx --base USD --symbols EUR,KRW,JPY,GBP,CNY
+          retry_live python fed-liquidity-macro-tracker/macro_tracker.py --preview country --countries USA,KOR,JPN,DEU
+          retry_live python fed-liquidity-macro-tracker/macro_tracker.py --preview dashboard
 
       - name: Run Domain Security, Email Auth, RDAP & BGP/RPKI Auditor unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile domain-email-bgp-auditor/domain_auditor.py domain-email-bgp-auditor/test_domain_auditor.py
           python -m unittest discover -s domain-email-bgp-auditor -v
-          python domain-email-bgp-auditor/domain_auditor.py --preview email stripe.com
-          python domain-email-bgp-auditor/domain_auditor.py --preview email cloudflare.com
-          python domain-email-bgp-auditor/domain_auditor.py --preview whois stripe.com
-          python domain-email-bgp-auditor/domain_auditor.py --preview ip 1.1.1.1
-          python domain-email-bgp-auditor/domain_auditor.py --preview asn AS13335
-          python domain-email-bgp-auditor/domain_auditor.py --preview dns stripe.com
-          python domain-email-bgp-auditor/domain_auditor.py --preview triage stripe.com
+          retry_live python domain-email-bgp-auditor/domain_auditor.py --preview email stripe.com
+          retry_live python domain-email-bgp-auditor/domain_auditor.py --preview email cloudflare.com
+          retry_live python domain-email-bgp-auditor/domain_auditor.py --preview whois stripe.com
+          retry_live python domain-email-bgp-auditor/domain_auditor.py --preview ip 1.1.1.1
+          retry_live python domain-email-bgp-auditor/domain_auditor.py --preview asn AS13335
+          retry_live python domain-email-bgp-auditor/domain_auditor.py --preview dns stripe.com
+          retry_live python domain-email-bgp-auditor/domain_auditor.py --preview triage stripe.com
 
       - name: Run OSS Supply Chain, OpenSSF Scorecard & Google deps.dev Gatekeeper unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile oss-supplychain-gatekeeper/oss_gatekeeper.py oss-supplychain-gatekeeper/test_oss_gatekeeper.py
           python -m unittest discover -s oss-supplychain-gatekeeper -v
-          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health npm lodash
-          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health pypi requests
-          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health cargo serde
-          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview tree npm express
-          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview scorecard github.com/expressjs/express
-          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview license npm:lodash@4.17.21,pypi:requests,cargo:serde
-          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview downloads pypi requests
-          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview triage npm express
+          retry_live python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health npm lodash
+          retry_live python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health pypi requests
+          retry_live python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health cargo serde
+          retry_live python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview tree npm express
+          retry_live python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview scorecard github.com/expressjs/express
+          retry_live python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview license npm:lodash@4.17.21,pypi:requests,cargo:serde
+          retry_live python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview downloads pypi requests
+          retry_live python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview triage npm express
 
       - name: Run AI Citation Hallucination Verifier, OpenAlex, PubMed & arXiv Research unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile sci-citation-verifier/citation_verifier.py sci-citation-verifier/test_citation_verifier.py
           python -m unittest discover -s sci-citation-verifier -v
-          python sci-citation-verifier/citation_verifier.py --preview verify 10.1038/nature14539
-          python sci-citation-verifier/citation_verifier.py --preview verify "10.1016/S0140-6736(97)11096-0"
-          python sci-citation-verifier/citation_verifier.py --preview verify --title "Quantum Hyperdimensional Blockchain Neurology 2099" --author "FakeAuthor" --year 2025
-          python sci-citation-verifier/citation_verifier.py --preview search "attention is all you need"
-          python sci-citation-verifier/citation_verifier.py --preview author "Yoshua Bengio"
-          python sci-citation-verifier/citation_verifier.py --preview pubmed semaglutide
-          python sci-citation-verifier/citation_verifier.py --preview arxiv cs.AI
-          python sci-citation-verifier/citation_verifier.py --preview frontier "GLP-1 receptor agonist"
+          retry_live python sci-citation-verifier/citation_verifier.py --preview verify 10.1038/nature14539
+          retry_live python sci-citation-verifier/citation_verifier.py --preview verify "10.1016/S0140-6736(97)11096-0"
+          retry_live python sci-citation-verifier/citation_verifier.py --preview verify --title "Quantum Hyperdimensional Blockchain Neurology 2099" --author "FakeAuthor" --year 2025
+          retry_live python sci-citation-verifier/citation_verifier.py --preview search "attention is all you need"
+          retry_live python sci-citation-verifier/citation_verifier.py --preview author "Yoshua Bengio"
+          retry_live python sci-citation-verifier/citation_verifier.py --preview pubmed semaglutide
+          retry_live python sci-citation-verifier/citation_verifier.py --preview arxiv cs.AI
+          retry_live python sci-citation-verifier/citation_verifier.py --preview frontier "GLP-1 receptor agonist"
 
       - name: Run Website Tech Stack, HTTP Security Headers, TLS CT Subdomains & AI Crawler Policy Scanner unit tests & live preview smoke check
         run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
           python -m py_compile web-asm-techstack-scanner/asm_scanner.py web-asm-techstack-scanner/test_asm_scanner.py
           python -m unittest discover -s web-asm-techstack-scanner -v
-          python web-asm-techstack-scanner/asm_scanner.py --preview tech stripe.com
-          python web-asm-techstack-scanner/asm_scanner.py --preview headers stripe.com
-          python web-asm-techstack-scanner/asm_scanner.py --preview subdomains stripe.com
-          python web-asm-techstack-scanner/asm_scanner.py --preview ai-policy stripe.com
-          python web-asm-techstack-scanner/asm_scanner.py --preview redirects http://stripe.com
-          python web-asm-techstack-scanner/asm_scanner.py --preview dossier stripe.com
+          retry_live python web-asm-techstack-scanner/asm_scanner.py --preview tech stripe.com
+          retry_live python web-asm-techstack-scanner/asm_scanner.py --preview headers stripe.com
+          retry_live python web-asm-techstack-scanner/asm_scanner.py --preview subdomains stripe.com
+          retry_live python web-asm-techstack-scanner/asm_scanner.py --preview ai-policy stripe.com
+          retry_live python web-asm-techstack-scanner/asm_scanner.py --preview redirects http://stripe.com
+          retry_live python web-asm-techstack-scanner/asm_scanner.py --preview dossier stripe.com
