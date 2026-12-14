@@ -6,9 +6,22 @@
 [![Node 20+ Zero Dependencies](https://img.shields.io/badge/Node-20%2B%20Zero%20Deps-16a34a)](examples/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 
-**Copy-paste MCP configs and zero-dependency Node 20+ / Python starter scripts** for **Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, OpenAI Agents SDK, LangGraph, and CrewAI** — powered by **Webin Studio's `v2.8.0` platform (`41` live APIs · `41` free previews · `5` Live RapidAPI Hub Credit-Card Storefronts · `21` MCPize tools / `19` Grade-A x402 Gateway MCP tools)** covering AI Security Guardrails, Prediction Markets, DeFi/Onchain, South Korea KRX/KOSCOM, OSV CVE, and Structured Web Extraction.
+**Copy-paste MCP configs and zero-dependency Node 20+ / Python starter scripts** for **Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, OpenAI Agents SDK, LangGraph, and CrewAI** — powered by **Webin Studio's 3 live edge gateways (`58` paid APIs total · `58` free previews · `7` Live RapidAPI Hub Credit-Card Storefronts · `3` MCPize storefronts · `4/4` Official MCP Registry servers)** covering **SEC EDGAR Form 4/13F/GAAP**, **US FDA & ClinicalTrials.gov v2 Biotech Catalysts**, **Korea KRX Foreign Flow**, **Polymarket × Kalshi Orderbook Arbitrage**, **AI Security Guardrails**, **DeFi/Onchain**, and **Structured Web Extraction**.
 
-No `npm install`. No signup required to run the live previews or browser playgrounds. Every script in [`examples/`](examples/) hits our real production edge servers and is continuously verified in GitHub Actions.
+No `npm install`. No `pip install`. No signup required to run the live previews or browser playgrounds. Every script in [`examples/`](examples/) and [`fda-biotech-catalyst-tracker/`](fda-biotech-catalyst-tracker/) hits our real production edge servers and is continuously verified in GitHub Actions.
+
+---
+
+## Featured Zero-Dependency Python Quant & Biotech Starter Bots
+
+Run in **2 seconds with zero signup** (`--preview` default), or export `WEBIN_API_KEY` ([Polar `$19/mo` All-Access unlocking all 58 APIs](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K)) / `RAPIDAPI_KEY` for uncapped production queries:
+
+| Starter Bot (Stdlib Python 3.9+ · MIT) | Copy-Paste 2-Second Command | Powered By |
+| :--- | :--- | :--- |
+| **[`fda-biotech-catalyst-tracker/`](fda-biotech-catalyst-tracker/)** *(included in this repo!)* | `python fda-biotech-catalyst-tracker/fda_tracker.py catalysts`<br>`python fda-biotech-catalyst-tracker/fda_tracker.py adverse semaglutide --serious-only`<br>`python fda-biotech-catalyst-tracker/fda_tracker.py label Ozempic` | **US FDA & ClinicalTrials.gov v2 API (`v1.0.0`)** · [RapidAPI #7](https://rapidapi.com/webinstudio-plugins-webinstudio-plugins-default/api/us-fda-drug-approvals-safety-clinicaltrials-api) · [MCPize #3](https://mcpize.com/mcp/us-fda-clinical-trials-biotech-mcp) |
+| **[`sec-13f-insider-tracker`](https://github.com/webinstudio-plugins/sec-13f-insider-tracker)** | `python sec_tracker.py insiders TSLA`<br>`python sec_tracker.py 13f berkshire` | **SEC EDGAR Intelligence API (`v1.0.0`)** · [RapidAPI #6](https://rapidapi.com/webinstudio-plugins-webinstudio-plugins-default/api/sec-edgar-insider-trading-13f-gaap-financials) · [MCPize #2](https://mcpize.com/mcp/sec-edgar-insider-13f-gaap) |
+| **[`krx-foreign-flow-screener`](https://github.com/webinstudio-plugins/krx-foreign-flow-screener)** | `python krx_screener.py flow 005930`<br>`python krx_screener.py --lang ko flow SK하이닉스` | **Gateway `v2.9.0` Korea KRX v2** · [RapidAPI #2](https://rapidapi.com/webinstudioplugins/api/korea-krx-koscom-asia-financial-intel) |
+| **[`polymarket-kalshi-orderbook-arb`](https://github.com/webinstudio-plugins/polymarket-kalshi-orderbook-arb)** | `python arb_scanner.py scan`<br>`python arb_scanner.py funding BTC` | **Gateway `v2.9.0` Orderbook VWAP Arb & Perp Funding** · [RapidAPI #1](https://rapidapi.com/webinstudioplugins/api/prediction-market-arbitrage-perp-funding) |
 
 ---
 

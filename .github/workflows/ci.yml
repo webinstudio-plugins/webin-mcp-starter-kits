@@ -37,3 +37,10 @@ jobs:
         run: |
           python -m py_compile configs/openai_agents_mcp.py
           python configs/openai_agents_mcp.py
+
+      - name: Run FDA Biotech Catalyst Tracker unit tests & live preview smoke check
+        run: |
+          python -m py_compile fda-biotech-catalyst-tracker/fda_tracker.py fda-biotech-catalyst-tracker/test_fda_tracker.py
+          python -m unittest discover -s fda-biotech-catalyst-tracker -v
+          python fda-biotech-catalyst-tracker/fda_tracker.py --preview catalysts --months 6 --phase PHASE3
+          python fda-biotech-catalyst-tracker/fda_tracker.py --preview label Ozempic
