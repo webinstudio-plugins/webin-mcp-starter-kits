@@ -138,3 +138,15 @@ jobs:
           retry_live python web-asm-techstack-scanner/asm_scanner.py --preview ai-policy stripe.com
           retry_live python web-asm-techstack-scanner/asm_scanner.py --preview redirects http://stripe.com
           retry_live python web-asm-techstack-scanner/asm_scanner.py --preview dossier stripe.com
+
+      - name: Run Global Supply-Chain Weather, Hazards, Marine, AQI & Space Weather Radar unit tests & live preview smoke check
+        run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
+          python -m py_compile georisk-supplychain-radar/georisk_radar.py georisk-supplychain-radar/test_georisk_radar.py
+          python -m unittest discover -s georisk-supplychain-radar -v
+          retry_live python georisk-supplychain-radar/georisk_radar.py --preview weather Busan
+          retry_live python georisk-supplychain-radar/georisk_radar.py --preview aqi Seoul
+          retry_live python georisk-supplychain-radar/georisk_radar.py --preview marine Busan
+          retry_live python georisk-supplychain-radar/georisk_radar.py --preview quakes
+          retry_live python georisk-supplychain-radar/georisk_radar.py --preview space
+          retry_live python georisk-supplychain-radar/georisk_radar.py --preview risk Busan
