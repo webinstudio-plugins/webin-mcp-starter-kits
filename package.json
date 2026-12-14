@@ -1,0 +1,38 @@
+{
+  "name": "webin-mcp-starter-kits",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency MCP & x402 starter kits for Claude Desktop, Cursor, VS Code, Windsurf, OpenAI Agents SDK, LangGraph & CrewAI — powered by Webin Studio (39 APIs, 19 MCP tools).",
+  "homepage": "https://mcpize.com/mcp/webin-intelligence-security-suite",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webinstudio-plugins/webin-mcp-starter-kits.git"
+  },
+  "license": "MIT",
+  "author": "Webin Studio <support@webinstudio.co.kr>",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node test/verify_kits.mjs",
+    "example:prediction": "node examples/01_prediction_market_odds_tracker.mjs",
+    "example:security": "node examples/02_ai_security_guardrail_middleware.mjs",
+    "example:korea": "node examples/03_korea_krx_stock_briefing.mjs",
+    "example:defi": "node examples/04_defi_token_risk_and_yield_agent.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "x402",
+    "claude-desktop",
+    "cursor",
+    "vscode",
+    "windsurf",
+    "ai-agents",
+    "defi",
+    "polymarket",
+    "korea-krx",
+    "ai-security"
+  ]
+}

@@ -1,0 +1,39 @@
+name: Verify Webin MCP Starter Kits
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Validate Configs & Run Live Starter Kits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Node verification suite (configs, 4 live examples, MCPize, URLs, leak audit)
+        run: node test/verify_kits.mjs
+
+      - name: Validate & run Python MCP starter snippet
+        run: |
+          python -m py_compile configs/openai_agents_mcp.py
+          python configs/openai_agents_mcp.py

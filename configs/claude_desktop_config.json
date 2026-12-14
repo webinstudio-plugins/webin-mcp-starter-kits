@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "webin-intelligence-security-suite": {
+      "type": "http",
+      "url": "https://webin-intelligence-security-suite.mcpize.run/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_MCPIZE_API_KEY"
+      }
+    },
+    "webin-x402-gateway": {
+      "type": "http",
+      "url": "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/mcp"
+    }
+  }
+}
