@@ -6,19 +6,23 @@
 [![Node 20+ Zero Dependencies](https://img.shields.io/badge/Node-20%2B%20Zero%20Deps-16a34a)](examples/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 
-**Copy-paste MCP configs and zero-dependency Node 20+ / Python starter scripts** for **Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, OpenAI Agents SDK, LangGraph, and CrewAI** — powered by **Webin Studio's 19 Grade-A MCP tools & 39 live APIs** (AI Security Guardrails, Prediction Markets, DeFi/Onchain, South Korea KRX/KOSCOM, OSV CVE, and Web Intelligence).
+**Copy-paste MCP configs and zero-dependency Node 20+ / Python starter scripts** for **Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, OpenAI Agents SDK, LangGraph, and CrewAI** — powered by **Webin Studio's `v2.8.0` platform (`41` live APIs · `41` free previews · `5` Live RapidAPI Hub Credit-Card Storefronts · `21` MCPize tools / `19` Grade-A x402 Gateway MCP tools)** covering AI Security Guardrails, Prediction Markets, DeFi/Onchain, South Korea KRX/KOSCOM, OSV CVE, and Structured Web Extraction.
 
-No `npm install`. No signup required to run the live previews. Every script in [`examples/`](examples/) hits our real production edge servers and is continuously verified in GitHub Actions.
+No `npm install`. No signup required to run the live previews or browser playgrounds. Every script in [`examples/`](examples/) hits our real production edge servers and is continuously verified in GitHub Actions.
 
 ---
 
-## 30-Second Quickstart — Choose Your Payment Rail
+## 30-Second Quickstart — Live Playgrounds & Multi-Rail Billing
 
-| Rail | Cost | Best For | Instant Start |
+| Rail / Live Demo | Cost | Best For | Instant Start |
 | :--- | :--- | :--- | :--- |
-| **Free Live Previews** | **`$0`** (No signup, no key) | Testing real schemas & live edge latency right now | `node examples/01_prediction_market_odds_tracker.mjs` or `GET /v1/preview/*` |
-| **Stripe Pro on MCPize** | **`$0` Free** (50 calls/mo) → **`$9/mo` Pro** (1,000 calls/mo) | Human devs in Claude, Cursor, VS Code, Windsurf | [**Install on MCPize Storefront →**](https://mcpize.com/mcp/webin-intelligence-security-suite) |
-| **Pay-Per-Call `x402` USDC** | **`$0.001–$0.04` / call** (Base Mainnet USDC) | Autonomous AI agents (HTTP 402, zero accounts) | `POST https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/mcp` |
+| **Live Interactive Playgrounds (Zero Signup)** | **`$0`** (Browser UI) | Test live Polymarket × Kalshi spreads, `<2ms` prompt-injection/Unicode firewall & local `mcp.json` audits | [**Arb Radar (`arbitrage.html`)**](https://webinstudio-plugins.github.io/webin-studio-products/arbitrage.html) · [**`<2ms` Firewall (`guardrail.html`)**](https://webinstudio-plugins.github.io/webin-studio-products/guardrail.html) · [**Local Scanner (`scanner.html`)**](https://webinstudio-plugins.github.io/webin-studio-products/scanner.html) |
+| **Free Live REST/MCP Previews** | **`$0`** (No signup, no key) | Testing real schemas & live edge latency right now | `node examples/01_prediction_market_odds_tracker.mjs` or `GET /v1/preview/*` |
+| **RapidAPI Hub (5 Live Vertical Storefronts)** | **`$0` Free → `$9–$249/mo`** Card | Developers wanting instant credit-card keys per vertical (`93` ops · `20` plans) | [Prediction Arb (`$0/$19/$79/$199`)](https://rapidapi.com/webinstudioplugins/api/prediction-market-arbitrage-perp-funding) · [Korea KRX (`$0/$29/$99/$249`)](https://rapidapi.com/webinstudioplugins/api/korea-krx-koscom-asia-financial-intel) · [AI Firewall (`$0/$15/$49/$149`)](https://rapidapi.com/webinstudioplugins/api/ai-agent-security-prompt-firewall) · [DeFi RPC (`$0/$19/$59/$149`)](https://rapidapi.com/webinstudioplugins/api/defi-token-risk-multi-chain-rpc-intel) · [Web & Domain (`$0/$9/$29/$79`)](https://rapidapi.com/webinstudioplugins/api/agent-web-extractor-email-domain-intel) |
+| **Polar.sh Direct All-41 Pro API Key** | **`$19/mo`** Card (Flat) | Backend cron jobs, quant scripts & bots hitting all 41 APIs (`X-Webin-Api-Key`) | [**Get $19/mo Pro API Key →**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) |
+| **MCPize Managed MCP (`v2.8.0`, 21 Tools)** | **`$0` Free → `$9 / $29 / $79/mo`** | Human devs in Claude, Cursor, VS Code, Windsurf (Stripe + x402) | [**Install on MCPize Storefront →**](https://mcpize.com/mcp/webin-intelligence-security-suite) |
+| **API.market Seller Store (REST + MCP)** | Free & Pro tiers | Syndicated REST + Native MCP access across all 5 verticals | [**View API.market Store →**](https://api.market/store/webinstudio) |
+| **Pay-Per-Call `x402` USDC** | **`$0.001–$0.04` / call** (Base Mainnet USDC) | Autonomous AI agents (`HTTP 402`, zero accounts) | `POST https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/mcp` |
 | **3-in-1 VS Code / Cursor AI Security Suite** | **`$49` One-Time** (Lifetime license) | 100% offline IDE security (`MCP Guard` + `AgentRules Guard` + `AI Ignore Guard`) | [**Get $49 Lifetime Bundle →**](https://buy.polar.sh/polar_cl_wFPg8AlTCi75rNNyMqmluSwyBOwpLeiTmMN6o0oCPlp) · [Free Browser Scanner](https://webinstudio-plugins.github.io/webin-studio-products/scanner.html) |
 
 ---
@@ -230,9 +234,12 @@ node test/verify_kits.mjs
 ## Publisher & Support
 
 - **Publisher:** Webin Studio (`웹인스튜디오`, Business Reg. `145-65-00656`)
-- **MCPize Storefront (Stripe `$9/mo` + 50 Free Calls/mo):** https://mcpize.com/mcp/webin-intelligence-security-suite
-- **39-API x402 Edge Gateway & Playground:** https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/
-- **100% Offline Browser AI Security Scanner:** https://webinstudio-plugins.github.io/webin-studio-products/scanner.html
+- **5 Live RapidAPI Hub Storefronts (Credit Card, 93 ops · 20 plans):** [Prediction Arb](https://rapidapi.com/webinstudioplugins/api/prediction-market-arbitrage-perp-funding) · [Korea KRX](https://rapidapi.com/webinstudioplugins/api/korea-krx-koscom-asia-financial-intel) · [AI Firewall](https://rapidapi.com/webinstudioplugins/api/ai-agent-security-prompt-firewall) · [DeFi RPC](https://rapidapi.com/webinstudioplugins/api/defi-token-risk-multi-chain-rpc-intel) · [Web & Domain](https://rapidapi.com/webinstudioplugins/api/agent-web-extractor-email-domain-intel)
+- **Polar.sh Direct `$19/mo` All-41 Pro API Key:** https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K
+- **MCPize Storefront (`v2.8.0`, 21 Tools · `$0 / $9 / $29 / $79` Stripe + x402):** https://mcpize.com/mcp/webin-intelligence-security-suite
+- **API.market Seller Store (REST + Native MCP):** https://api.market/store/webinstudio
+- **41-API x402 v2.8.0 Edge Gateway & Playground:** https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/
+- **Zero-Signup Live Playgrounds:** [Arb Radar (`arbitrage.html`)](https://webinstudio-plugins.github.io/webin-studio-products/arbitrage.html) · [`<2ms` Guardrail Firewall (`guardrail.html`)](https://webinstudio-plugins.github.io/webin-studio-products/guardrail.html) · [100% Local AI Security Scanner (`scanner.html`)](https://webinstudio-plugins.github.io/webin-studio-products/scanner.html)
 - **3-in-1 VS Code / Cursor AI Security Pro Bundle (`$49` Lifetime):** https://buy.polar.sh/polar_cl_wFPg8AlTCi75rNNyMqmluSwyBOwpLeiTmMN6o0oCPlp
 - **Commercial Product Catalog:** https://webinstudio-plugins.github.io/webin-studio-products/
 - **Support:** support@webinstudio.co.kr
