@@ -44,3 +44,11 @@ jobs:
           python -m unittest discover -s fda-biotech-catalyst-tracker -v
           python fda-biotech-catalyst-tracker/fda_tracker.py --preview catalysts --months 6 --phase PHASE3
           python fda-biotech-catalyst-tracker/fda_tracker.py --preview label Ozempic
+
+      - name: Run Global KYB & OFAC Sanctions Screener unit tests & live preview smoke check
+        run: |
+          python -m py_compile kyb-sanctions-screener/kyb_screener.py kyb-sanctions-screener/test_kyb_screener.py
+          python -m unittest discover -s kyb-sanctions-screener -v
+          python kyb-sanctions-screener/kyb_screener.py --preview screen "Apple Inc" --country US --domain apple.com
+          python kyb-sanctions-screener/kyb_screener.py --preview sanctions "Lazarus Group"
+          python kyb-sanctions-screener/kyb_screener.py --preview wallet 0x098B716B8Aaf21512996dC57EB0615e2383E2f96
