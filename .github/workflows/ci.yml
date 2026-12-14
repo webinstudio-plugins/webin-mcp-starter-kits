@@ -92,3 +92,16 @@ jobs:
           python domain-email-bgp-auditor/domain_auditor.py --preview asn AS13335
           python domain-email-bgp-auditor/domain_auditor.py --preview dns stripe.com
           python domain-email-bgp-auditor/domain_auditor.py --preview triage stripe.com
+
+      - name: Run OSS Supply Chain, OpenSSF Scorecard & Google deps.dev Gatekeeper unit tests & live preview smoke check
+        run: |
+          python -m py_compile oss-supplychain-gatekeeper/oss_gatekeeper.py oss-supplychain-gatekeeper/test_oss_gatekeeper.py
+          python -m unittest discover -s oss-supplychain-gatekeeper -v
+          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health npm lodash
+          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health pypi requests
+          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview health cargo serde
+          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview tree npm express
+          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview scorecard github.com/expressjs/express
+          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview license npm:lodash@4.17.21,pypi:requests,cargo:serde
+          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview downloads pypi requests
+          python oss-supplychain-gatekeeper/oss_gatekeeper.py --preview triage npm express
