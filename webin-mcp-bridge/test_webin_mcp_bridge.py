@@ -29,11 +29,11 @@ POLAR_PRO_URL = (
 
 
 class TestCatalogAndSchemas(unittest.TestCase):
-    def test_all_12_gateways_and_112_apis_covered(self) -> None:
-        self.assertEqual(bridge.TOTAL_GATEWAYS, 12)
-        self.assertEqual(bridge.TOTAL_PAID_APIS, 112)
+    def test_all_13_gateways_and_118_apis_covered(self) -> None:
+        self.assertEqual(bridge.TOTAL_GATEWAYS, 13)
+        self.assertEqual(bridge.TOTAL_PAID_APIS, 118)
         tools = bridge.get_mcp_tools_list()
-        self.assertEqual(len(tools), 13)
+        self.assertEqual(len(tools), 14)
 
         covered = {
             spec["gatewayKey"] for spec in bridge.TOOL_SPECS if spec.get("gatewayKey")
@@ -64,6 +64,14 @@ class TestCatalogAndSchemas(unittest.TestCase):
         self.assertEqual(
             x402_body["targets"][0]["pricingUrl"], "https://linear.app/pricing"
         )
+
+        st_fn = bridge.TOOL_SPEC_MAP["webin_cloud_status_radar"]["resolver"]
+        self.assertEqual(st_fn({})[0], "/v1/status/ai-failover")
+        self.assertEqual(st_fn({"vendor": "openai"})[0], "/v1/status/vendor")
+        self.assertEqual(st_fn({"vendors": "openai,anthropic"})[0], "/v1/status/stack-health")
+        self.assertEqual(st_fn({"category": "ai"})[0], "/v1/status/incidents-feed")
+        self.assertEqual(st_fn({"hours": 24})[0], "/v1/status/internet-outages")
+        self.assertEqual(st_fn({"url": "https://stripe.com"})[0], "/v1/status/endpoint-probe")
 
 
 class TestAutoTrialAndConversion(unittest.TestCase):
@@ -217,18 +225,18 @@ class TestAutoTrialAndConversion(unittest.TestCase):
         lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "webin-mcp")
-        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.1.0")
+        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.2.0")
         self.assertEqual(lines[1]["result"], {})
-        self.assertEqual(len(lines[2]["result"]["tools"]), 13)
+        self.assertEqual(len(lines[2]["result"]["tools"]), 14)
 
 
-class TestV110InstallerAndDemo(unittest.TestCase):
-    def test_version_1_1_0_parity(self) -> None:
-        self.assertEqual(bridge.BRIDGE_VERSION, "1.1.0")
+class TestV120InstallerAndDemo(unittest.TestCase):
+    def test_version_1_2_0_parity(self) -> None:
+        self.assertEqual(bridge.BRIDGE_VERSION, "1.2.0")
         pyproject_txt = (BRIDGE_DIR / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "1.1.0"', pyproject_txt)
+        self.assertIn('version = "1.2.0"', pyproject_txt)
         pkg_json = json.loads((BRIDGE_DIR / "package.json").read_text(encoding="utf-8"))
-        self.assertEqual(pkg_json["version"], "1.1.0")
+        self.assertEqual(pkg_json["version"], "1.2.0")
         readme_txt = (BRIDGE_DIR / "README.md").read_text(encoding="utf-8")
         self.assertIn("<!-- mcp-name: io.github.webinstudio-plugins/webin-all-access-mcp -->", readme_txt)
 
@@ -239,7 +247,7 @@ class TestV110InstallerAndDemo(unittest.TestCase):
             timeout=15,
             check=True,
         )
-        self.assertIn("webin-mcp 1.1.0", proc.stdout)
+        self.assertIn("webin-mcp 1.2.0", proc.stdout)
 
     def test_install_dry_run_all_four_clients_and_platforms(self) -> None:
         with tempfile.TemporaryDirectory() as td:

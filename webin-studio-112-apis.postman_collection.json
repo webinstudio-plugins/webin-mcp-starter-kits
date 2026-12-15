@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "a7f3c920-6b4e-4d1c-9e5a-112000webin01",
-    "name": "Webin Studio — 112 Paid Edge APIs Across 12 Gateways (Auto Free Trial Key)",
-    "description": "**1-Click Postman Collection covering all 12 live Webin Studio Cloudflare Workers edge gateways (`112` paid commercial APIs).**\n\n### Zero-Signup Auto-Trial Pre-Request Engine\n- Leave `WEBIN_API_KEY` empty and click **Send** on any request.\n- The collection-level **Pre-request Script** automatically calls `POST https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key` to mint and cache a real **25-call cross-gateway free trial key (`WEBIN_TRIAL_...`)** in `WEBIN_API_KEY`.\n- Works across **all 12 gateways (112 APIs)** automatically via `X-Webin-Api-Key: {{WEBIN_API_KEY}}`.\n\n### Upgrade to Production (10,000 Calls/mo Across All 12 Gateways)\n- **Polar.sh $19/mo All-Access Pro Key (Instant Automated Delivery):** https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K\n- **RapidAPI Hub (16 Credit-Card Storefronts):** https://rapidapi.com/organization/webinstudio-plugins\n- **MCPize Managed Storefronts:** https://mcpize.com/mcp/webin-intelligence-security-suite\n- **Base Mainnet USDC x402 (`eip155:8453`):** https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/.well-known/x402.json\n- **Product Catalog & 14 Live Playgrounds:** https://webinstudio-plugins.github.io/webin-studio-products/\n- **Publisher:** Webin Studio (`145-65-00656`) · `support@webinstudio.co.kr`",
+    "name": "Webin Studio — 118 Paid Edge APIs Across 13 Gateways (Auto Free Trial Key)",
+    "description": "**1-Click Postman Collection covering all 12 live Webin Studio Cloudflare Workers edge gateways (`118` paid commercial APIs).**\n\n### Zero-Signup Auto-Trial Pre-Request Engine\n- Leave `WEBIN_API_KEY` empty and click **Send** on any request.\n- The collection-level **Pre-request Script** automatically calls `POST https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key` to mint and cache a real **25-call cross-gateway free trial key (`WEBIN_TRIAL_...`)** in `WEBIN_API_KEY`.\n- Works across **all 13 gateways (118 APIs)** automatically via `X-Webin-Api-Key: {{WEBIN_API_KEY}}`.\n\n### Upgrade to Production (10,000 Calls/mo Across All 13 Gateways)\n- **Polar.sh $19/mo All-Access Pro Key (Instant Automated Delivery):** https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K\n- **RapidAPI Hub (16 Credit-Card Storefronts):** https://rapidapi.com/organization/webinstudio-plugins\n- **MCPize Managed Storefronts:** https://mcpize.com/mcp/webin-intelligence-security-suite\n- **Base Mainnet USDC x402 (`eip155:8453`):** https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/.well-known/x402.json\n- **Product Catalog & 14 Live Playgrounds:** https://webinstudio-plugins.github.io/webin-studio-products/\n- **Publisher:** Webin Studio (`145-65-00656`) · `support@webinstudio.co.kr`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -101,6 +101,11 @@
     {
       "key": "X402_BASE_URL",
       "value": "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev",
+      "type": "string"
+    },
+    {
+      "key": "CLOUD_STATUS_BASE_URL",
+      "value": "https://webinstudio-cloud-status-api.thenthenthen.workers.dev",
       "type": "string"
     }
   ],
@@ -210,11 +215,19 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -222,8 +235,13 @@
             },
             "url": {
               "raw": "{{X402_BASE_URL}}/v1/trial-key",
-              "host": ["{{X402_BASE_URL}}"],
-              "path": ["v1", "trial-key"]
+              "host": [
+                "{{X402_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "trial-key"
+              ]
             },
             "description": "Mints a stateless 25-call / 24h cross-gateway WEBIN_TRIAL_... key (no credit card required) and automatically saves it to WEBIN_API_KEY."
           }
@@ -231,13 +249,24 @@
         {
           "name": "Gateway Health Check (Zero-Cost)",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{X402_BASE_URL}}/health",
-              "host": ["{{X402_BASE_URL}}"],
-              "path": ["health"]
+              "host": [
+                "{{X402_BASE_URL}}"
+              ],
+              "path": [
+                "health"
+              ]
             }
           }
         }
@@ -251,14 +280,31 @@
           "name": "Form 4 Insider Trades (TSLA)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{SEC_BASE_URL}}/v1/sec/insider-trades?ticker=TSLA&limit=10",
-              "host": ["{{SEC_BASE_URL}}"],
-              "path": ["v1", "sec", "insider-trades"],
+              "host": [
+                "{{SEC_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "sec",
+                "insider-trades"
+              ],
               "query": [
-                { "key": "ticker", "value": "TSLA" },
-                { "key": "limit", "value": "10" }
+                {
+                  "key": "ticker",
+                  "value": "TSLA"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
               ]
             }
           }
@@ -267,14 +313,31 @@
           "name": "13F Institutional Hedge Fund Holdings (Berkshire Hathaway)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{SEC_BASE_URL}}/v1/sec/13f-holdings?manager=berkshire&limit=15",
-              "host": ["{{SEC_BASE_URL}}"],
-              "path": ["v1", "sec", "13f-holdings"],
+              "host": [
+                "{{SEC_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "sec",
+                "13f-holdings"
+              ],
               "query": [
-                { "key": "manager", "value": "berkshire" },
-                { "key": "limit", "value": "15" }
+                {
+                  "key": "manager",
+                  "value": "berkshire"
+                },
+                {
+                  "key": "limit",
+                  "value": "15"
+                }
               ]
             }
           }
@@ -283,15 +346,35 @@
           "name": "Multi-Year GAAP XBRL Financials (NVDA)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{SEC_BASE_URL}}/v1/sec/financials?ticker=NVDA&period=annual&limit=5",
-              "host": ["{{SEC_BASE_URL}}"],
-              "path": ["v1", "sec", "financials"],
+              "host": [
+                "{{SEC_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "sec",
+                "financials"
+              ],
               "query": [
-                { "key": "ticker", "value": "NVDA" },
-                { "key": "period", "value": "annual" },
-                { "key": "limit", "value": "5" }
+                {
+                  "key": "ticker",
+                  "value": "NVDA"
+                },
+                {
+                  "key": "period",
+                  "value": "annual"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
               ]
             }
           }
@@ -306,15 +389,35 @@
           "name": "Phase 3 Biotech Catalyst Calendar (Next 6 Months)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{FDA_BASE_URL}}/v1/fda/catalyst-calendar?monthsAhead=6&phase=PHASE3&limit=10",
-              "host": ["{{FDA_BASE_URL}}"],
-              "path": ["v1", "fda", "catalyst-calendar"],
+              "host": [
+                "{{FDA_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "fda",
+                "catalyst-calendar"
+              ],
               "query": [
-                { "key": "monthsAhead", "value": "6" },
-                { "key": "phase", "value": "PHASE3" },
-                { "key": "limit", "value": "10" }
+                {
+                  "key": "monthsAhead",
+                  "value": "6"
+                },
+                {
+                  "key": "phase",
+                  "value": "PHASE3"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
               ]
             }
           }
@@ -323,12 +426,28 @@
           "name": "Official FDA Drug Label & Boxed Warning (Ozempic)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{FDA_BASE_URL}}/v1/fda/drug-label?drug=Ozempic",
-              "host": ["{{FDA_BASE_URL}}"],
-              "path": ["v1", "fda", "drug-label"],
-              "query": [{ "key": "drug", "value": "Ozempic" }]
+              "host": [
+                "{{FDA_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "fda",
+                "drug-label"
+              ],
+              "query": [
+                {
+                  "key": "drug",
+                  "value": "Ozempic"
+                }
+              ]
             }
           }
         }
@@ -342,15 +461,35 @@
           "name": "Unified KYB + OFAC + DNS Screen Entity (Apple Inc)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{KYB_BASE_URL}}/v1/kyb/screen-entity?name=Apple%20Inc&country=US&domain=apple.com",
-              "host": ["{{KYB_BASE_URL}}"],
-              "path": ["v1", "kyb", "screen-entity"],
+              "host": [
+                "{{KYB_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "kyb",
+                "screen-entity"
+              ],
               "query": [
-                { "key": "name", "value": "Apple Inc" },
-                { "key": "country", "value": "US" },
-                { "key": "domain", "value": "apple.com" }
+                {
+                  "key": "name",
+                  "value": "Apple Inc"
+                },
+                {
+                  "key": "country",
+                  "value": "US"
+                },
+                {
+                  "key": "domain",
+                  "value": "apple.com"
+                }
               ]
             }
           }
@@ -359,12 +498,28 @@
           "name": "OFAC SDN Sanctions Screening (Lazarus Group)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{KYB_BASE_URL}}/v1/kyb/sanctions-screen?name=Lazarus%20Group",
-              "host": ["{{KYB_BASE_URL}}"],
-              "path": ["v1", "kyb", "sanctions-screen"],
-              "query": [{ "key": "name", "value": "Lazarus Group" }]
+              "host": [
+                "{{KYB_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "kyb",
+                "sanctions-screen"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Lazarus Group"
+                }
+              ]
             }
           }
         },
@@ -372,12 +527,28 @@
           "name": "OFAC Crypto Wallet Sanctions Check",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{KYB_BASE_URL}}/v1/kyb/wallet-sanctions?address=0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
-              "host": ["{{KYB_BASE_URL}}"],
-              "path": ["v1", "kyb", "wallet-sanctions"],
-              "query": [{ "key": "address", "value": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96" }]
+              "host": [
+                "{{KYB_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "kyb",
+                "wallet-sanctions"
+              ],
+              "query": [
+                {
+                  "key": "address",
+                  "value": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96"
+                }
+              ]
             }
           }
         }
@@ -391,14 +562,31 @@
           "name": "Expiring Federal Contracts / Recompete Radar (NAICS 541511)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{GOVCON_BASE_URL}}/v1/govcon/expiring-contracts?naics=541511&limit=10",
-              "host": ["{{GOVCON_BASE_URL}}"],
-              "path": ["v1", "govcon", "expiring-contracts"],
+              "host": [
+                "{{GOVCON_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "govcon",
+                "expiring-contracts"
+              ],
               "query": [
-                { "key": "naics", "value": "541511" },
-                { "key": "limit", "value": "10" }
+                {
+                  "key": "naics",
+                  "value": "541511"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
               ]
             }
           }
@@ -407,12 +595,28 @@
           "name": "Federal Contractor Profile (Palantir)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{GOVCON_BASE_URL}}/v1/govcon/contractor-profile?name=Palantir",
-              "host": ["{{GOVCON_BASE_URL}}"],
-              "path": ["v1", "govcon", "contractor-profile"],
-              "query": [{ "key": "name", "value": "Palantir" }]
+              "host": [
+                "{{GOVCON_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "govcon",
+                "contractor-profile"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Palantir"
+                }
+              ]
             }
           }
         }
@@ -426,12 +630,28 @@
           "name": "CVE Active-Exploit Triage (CVE-2021-44228 Log4Shell)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{CVE_BASE_URL}}/v1/vuln/cve-triage?cve=CVE-2021-44228",
-              "host": ["{{CVE_BASE_URL}}"],
-              "path": ["v1", "vuln", "cve-triage"],
-              "query": [{ "key": "cve", "value": "CVE-2021-44228" }]
+              "host": [
+                "{{CVE_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "vuln",
+                "cve-triage"
+              ],
+              "query": [
+                {
+                  "key": "cve",
+                  "value": "CVE-2021-44228"
+                }
+              ]
             }
           }
         },
@@ -439,15 +659,35 @@
           "name": "OSV.dev Package Vulnerability Audit (npm:lodash@4.17.20)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{CVE_BASE_URL}}/v1/vuln/package-audit?ecosystem=npm&name=lodash&version=4.17.20",
-              "host": ["{{CVE_BASE_URL}}"],
-              "path": ["v1", "vuln", "package-audit"],
+              "host": [
+                "{{CVE_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "vuln",
+                "package-audit"
+              ],
               "query": [
-                { "key": "ecosystem", "value": "npm" },
-                { "key": "name", "value": "lodash" },
-                { "key": "version", "value": "4.17.20" }
+                {
+                  "key": "ecosystem",
+                  "value": "npm"
+                },
+                {
+                  "key": "name",
+                  "value": "lodash"
+                },
+                {
+                  "key": "version",
+                  "value": "4.17.20"
+                }
               ]
             }
           }
@@ -462,12 +702,28 @@
           "name": "Unified Macro & Fed Liquidity Dashboard",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{MACRO_BASE_URL}}/v1/macro/macro-dashboard?base=USD",
-              "host": ["{{MACRO_BASE_URL}}"],
-              "path": ["v1", "macro", "macro-dashboard"],
-              "query": [{ "key": "base", "value": "USD" }]
+              "host": [
+                "{{MACRO_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "macro",
+                "macro-dashboard"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "USD"
+                }
+              ]
             }
           }
         },
@@ -475,12 +731,28 @@
           "name": "US Fed Net Liquidity Series (SOMA - TGA - ON RRP)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{MACRO_BASE_URL}}/v1/macro/fed-liquidity?days=30",
-              "host": ["{{MACRO_BASE_URL}}"],
-              "path": ["v1", "macro", "fed-liquidity"],
-              "query": [{ "key": "days", "value": "30" }]
+              "host": [
+                "{{MACRO_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "macro",
+                "fed-liquidity"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "30"
+                }
+              ]
             }
           }
         },
@@ -488,14 +760,31 @@
           "name": "ECB FX Cross-Rates (USD -> EUR,KRW,JPY)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{MACRO_BASE_URL}}/v1/macro/fx-rates?base=USD&symbols=EUR,KRW,JPY",
-              "host": ["{{MACRO_BASE_URL}}"],
-              "path": ["v1", "macro", "fx-rates"],
+              "host": [
+                "{{MACRO_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "macro",
+                "fx-rates"
+              ],
               "query": [
-                { "key": "base", "value": "USD" },
-                { "key": "symbols", "value": "EUR,KRW,JPY" }
+                {
+                  "key": "base",
+                  "value": "USD"
+                },
+                {
+                  "key": "symbols",
+                  "value": "EUR,KRW,JPY"
+                }
               ]
             }
           }
@@ -510,12 +799,28 @@
           "name": "Unified Domain Risk & Trust Triage (stripe.com)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{DOMAIN_BASE_URL}}/v1/net/domain-risk-triage?domain=stripe.com",
-              "host": ["{{DOMAIN_BASE_URL}}"],
-              "path": ["v1", "net", "domain-risk-triage"],
-              "query": [{ "key": "domain", "value": "stripe.com" }]
+              "host": [
+                "{{DOMAIN_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "net",
+                "domain-risk-triage"
+              ],
+              "query": [
+                {
+                  "key": "domain",
+                  "value": "stripe.com"
+                }
+              ]
             }
           }
         },
@@ -523,12 +828,28 @@
           "name": "Email Deliverability & Spoofing Audit (stripe.com)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{DOMAIN_BASE_URL}}/v1/net/email-deliverability?domain=stripe.com",
-              "host": ["{{DOMAIN_BASE_URL}}"],
-              "path": ["v1", "net", "email-deliverability"],
-              "query": [{ "key": "domain", "value": "stripe.com" }]
+              "host": [
+                "{{DOMAIN_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "net",
+                "email-deliverability"
+              ],
+              "query": [
+                {
+                  "key": "domain",
+                  "value": "stripe.com"
+                }
+              ]
             }
           }
         },
@@ -536,12 +857,28 @@
           "name": "IP BGP Origin ASN & RPKI ROA Validation (1.1.1.1)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{DOMAIN_BASE_URL}}/v1/net/ip-bgp-intel?ip=1.1.1.1",
-              "host": ["{{DOMAIN_BASE_URL}}"],
-              "path": ["v1", "net", "ip-bgp-intel"],
-              "query": [{ "key": "ip", "value": "1.1.1.1" }]
+              "host": [
+                "{{DOMAIN_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "net",
+                "ip-bgp-intel"
+              ],
+              "query": [
+                {
+                  "key": "ip",
+                  "value": "1.1.1.1"
+                }
+              ]
             }
           }
         }
@@ -555,14 +892,31 @@
           "name": "Unified OSS Supply-Chain Gatekeeper Triage (npm:express)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{OSS_BASE_URL}}/v1/oss/supply-chain-triage?ecosystem=npm&name=express",
-              "host": ["{{OSS_BASE_URL}}"],
-              "path": ["v1", "oss", "supply-chain-triage"],
+              "host": [
+                "{{OSS_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "oss",
+                "supply-chain-triage"
+              ],
               "query": [
-                { "key": "ecosystem", "value": "npm" },
-                { "key": "name", "value": "express" }
+                {
+                  "key": "ecosystem",
+                  "value": "npm"
+                },
+                {
+                  "key": "name",
+                  "value": "express"
+                }
               ]
             }
           }
@@ -571,12 +925,28 @@
           "name": "OpenSSF Scorecard Posture (github.com/expressjs/express)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{OSS_BASE_URL}}/v1/oss/openssf-scorecard?repo=github.com/expressjs/express",
-              "host": ["{{OSS_BASE_URL}}"],
-              "path": ["v1", "oss", "openssf-scorecard"],
-              "query": [{ "key": "repo", "value": "github.com/expressjs/express" }]
+              "host": [
+                "{{OSS_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "oss",
+                "openssf-scorecard"
+              ],
+              "query": [
+                {
+                  "key": "repo",
+                  "value": "github.com/expressjs/express"
+                }
+              ]
             }
           }
         }
@@ -590,12 +960,28 @@
           "name": "Verify Citation Against CrossRef & OpenAlex (Nature 2015)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{SCI_BASE_URL}}/v1/sci/verify-citation?doi=10.1038/nature14539",
-              "host": ["{{SCI_BASE_URL}}"],
-              "path": ["v1", "sci", "verify-citation"],
-              "query": [{ "key": "doi", "value": "10.1038/nature14539" }]
+              "host": [
+                "{{SCI_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "sci",
+                "verify-citation"
+              ],
+              "query": [
+                {
+                  "key": "doi",
+                  "value": "10.1038/nature14539"
+                }
+              ]
             }
           }
         },
@@ -603,14 +989,31 @@
           "name": "NCBI PubMed Clinical Literature Search (semaglutide)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{SCI_BASE_URL}}/v1/sci/pubmed-clinical?query=semaglutide&limit=10",
-              "host": ["{{SCI_BASE_URL}}"],
-              "path": ["v1", "sci", "pubmed-clinical"],
+              "host": [
+                "{{SCI_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "sci",
+                "pubmed-clinical"
+              ],
               "query": [
-                { "key": "query", "value": "semaglutide" },
-                { "key": "limit", "value": "10" }
+                {
+                  "key": "query",
+                  "value": "semaglutide"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
               ]
             }
           }
@@ -625,12 +1028,28 @@
           "name": "Unified Website ASM Site Dossier (stripe.com)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{ASM_BASE_URL}}/v1/asm/site-dossier?domain=stripe.com",
-              "host": ["{{ASM_BASE_URL}}"],
-              "path": ["v1", "asm", "site-dossier"],
-              "query": [{ "key": "domain", "value": "stripe.com" }]
+              "host": [
+                "{{ASM_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "asm",
+                "site-dossier"
+              ],
+              "query": [
+                {
+                  "key": "domain",
+                  "value": "stripe.com"
+                }
+              ]
             }
           }
         },
@@ -638,12 +1057,28 @@
           "name": "Website Tech Stack Fingerprint (stripe.com)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{ASM_BASE_URL}}/v1/asm/tech-stack?domain=stripe.com",
-              "host": ["{{ASM_BASE_URL}}"],
-              "path": ["v1", "asm", "tech-stack"],
-              "query": [{ "key": "domain", "value": "stripe.com" }]
+              "host": [
+                "{{ASM_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "asm",
+                "tech-stack"
+              ],
+              "query": [
+                {
+                  "key": "domain",
+                  "value": "stripe.com"
+                }
+              ]
             }
           }
         },
@@ -651,12 +1086,28 @@
           "name": "AI Crawler Policy Audit (robots.txt + llms.txt)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{ASM_BASE_URL}}/v1/asm/ai-crawler-policy?domain=stripe.com",
-              "host": ["{{ASM_BASE_URL}}"],
-              "path": ["v1", "asm", "ai-crawler-policy"],
-              "query": [{ "key": "domain", "value": "stripe.com" }]
+              "host": [
+                "{{ASM_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "asm",
+                "ai-crawler-policy"
+              ],
+              "query": [
+                {
+                  "key": "domain",
+                  "value": "stripe.com"
+                }
+              ]
             }
           }
         }
@@ -670,14 +1121,31 @@
           "name": "6-Source Supply-Chain Disruption Risk (Port of Busan)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{GEORISK_BASE_URL}}/v1/geo/supply-chain-risk?city=Busan&radius_km=500",
-              "host": ["{{GEORISK_BASE_URL}}"],
-              "path": ["v1", "geo", "supply-chain-risk"],
+              "host": [
+                "{{GEORISK_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "geo",
+                "supply-chain-risk"
+              ],
               "query": [
-                { "key": "city", "value": "Busan" },
-                { "key": "radius_km", "value": "500" }
+                {
+                  "key": "city",
+                  "value": "Busan"
+                },
+                {
+                  "key": "radius_km",
+                  "value": "500"
+                }
               ]
             }
           }
@@ -686,12 +1154,28 @@
           "name": "Operational Weather & Drone/Aviation/Crane Suitability (Busan)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{GEORISK_BASE_URL}}/v1/geo/weather-ops?city=Busan",
-              "host": ["{{GEORISK_BASE_URL}}"],
-              "path": ["v1", "geo", "weather-ops"],
-              "query": [{ "key": "city", "value": "Busan" }]
+              "host": [
+                "{{GEORISK_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "geo",
+                "weather-ops"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "Busan"
+                }
+              ]
             }
           }
         },
@@ -699,12 +1183,28 @@
           "name": "ECMWF Marine Sea-State & WMO Douglas Scale (Busan)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{GEORISK_BASE_URL}}/v1/geo/marine-sea-state?city=Busan",
-              "host": ["{{GEORISK_BASE_URL}}"],
-              "path": ["v1", "geo", "marine-sea-state"],
-              "query": [{ "key": "city", "value": "Busan" }]
+              "host": [
+                "{{GEORISK_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "geo",
+                "marine-sea-state"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "Busan"
+                }
+              ]
             }
           }
         }
@@ -719,8 +1219,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -728,8 +1234,13 @@
             },
             "url": {
               "raw": "{{X402_BASE_URL}}/v1/ai-mcp-intel",
-              "host": ["{{X402_BASE_URL}}"],
-              "path": ["v1", "ai-mcp-intel"]
+              "host": [
+                "{{X402_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "ai-mcp-intel"
+              ]
             }
           }
         },
@@ -738,8 +1249,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -747,8 +1264,13 @@
             },
             "url": {
               "raw": "{{X402_BASE_URL}}/v1/saas-pricing",
-              "host": ["{{X402_BASE_URL}}"],
-              "path": ["v1", "saas-pricing"]
+              "host": [
+                "{{X402_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "saas-pricing"
+              ]
             }
           }
         },
@@ -757,8 +1279,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -766,8 +1294,13 @@
             },
             "url": {
               "raw": "{{X402_BASE_URL}}/v1/guardrail-batch",
-              "host": ["{{X402_BASE_URL}}"],
-              "path": ["v1", "guardrail-batch"]
+              "host": [
+                "{{X402_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "guardrail-batch"
+              ]
             }
           }
         },
@@ -775,12 +1308,203 @@
           "name": "Korea KRX Foreign & Institutional Investor Flow (Samsung 005930)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Webin-Api-Key", "value": "{{WEBIN_API_KEY}}" }],
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
             "url": {
               "raw": "{{X402_BASE_URL}}/v1/kr/investor-flow?query=005930",
-              "host": ["{{X402_BASE_URL}}"],
-              "path": ["v1", "kr", "investor-flow"],
-              "query": [{ "key": "query", "value": "005930" }]
+              "host": [
+                "{{X402_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "kr",
+                "investor-flow"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "005930"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Cloud & AI Outage Radar (LLM Failover, 20-Vendor Status, IODA & Probe)",
+      "description": "Real-Time Cloud, AI & SaaS Outage Radar, Automated OpenAI/Anthropic LLM Failover Router, 1-10 Vendor Stack Blast-Radius Monitor, Georgia Tech IODA v2 Internet Outages & SSRF-Hardened Endpoint Probe (6 paid endpoints).",
+      "item": [
+        {
+          "name": "AI Stack Failover Health & LLM Routing Verdict",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{CLOUD_STATUS_BASE_URL}}/v1/status/ai-failover?preferred_llm=anthropic",
+              "host": [
+                "{{CLOUD_STATUS_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "status",
+                "ai-failover"
+              ],
+              "query": [
+                {
+                  "key": "preferred_llm",
+                  "value": "anthropic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Single-Vendor Real-Time Status (OpenAI)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{CLOUD_STATUS_BASE_URL}}/v1/status/vendor?vendor=openai",
+              "host": [
+                "{{CLOUD_STATUS_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "status",
+                "vendor"
+              ],
+              "query": [
+                {
+                  "key": "vendor",
+                  "value": "openai"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Custom 6-Vendor Stack Blast-Radius & PagerDuty Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{CLOUD_STATUS_BASE_URL}}/v1/status/stack-health?vendors=openai,anthropic,stripe,github,cloudflare,vercel",
+              "host": [
+                "{{CLOUD_STATUS_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "status",
+                "stack-health"
+              ],
+              "query": [
+                {
+                  "key": "vendors",
+                  "value": "openai,anthropic,stripe,github,cloudflare,vercel"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Georgia Tech IODA API v2 Global Internet Outages (24h)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{CLOUD_STATUS_BASE_URL}}/v1/status/internet-outages?hours=24&limit=10",
+              "host": [
+                "{{CLOUD_STATUS_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "status",
+                "internet-outages"
+              ],
+              "query": [
+                {
+                  "key": "hours",
+                  "value": "24"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "SSRF-Hardened Synthetic HTTPS Endpoint Probe (stripe.com)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{CLOUD_STATUS_BASE_URL}}/v1/status/endpoint-probe?url=https://stripe.com",
+              "host": [
+                "{{CLOUD_STATUS_BASE_URL}}"
+              ],
+              "path": [
+                "v1",
+                "status",
+                "endpoint-probe"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "https://stripe.com"
+                }
+              ]
             }
           }
         }

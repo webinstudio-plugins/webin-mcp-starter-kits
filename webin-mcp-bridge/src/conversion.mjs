@@ -3,7 +3,7 @@
  *
  * Inspects HTTP 402 / 429 responses and trial_remaining <= 5 signals to attach
  * crisp, developer-friendly upgrade guidance pointing directly to:
- *   - Polar.sh $19/mo All-Access Pro Key (12 gateways, 112 APIs, 10,000 calls/mo)
+ *   - Polar.sh $19/mo All-Access Pro Key (13 gateways, 118 APIs, 10,000 calls/mo)
  *   - RapidAPI Hub (16 credit-card storefronts)
  *   - MCPize managed storefronts
  *   - Base Mainnet USDC x402 pay-per-call (eip155:8453)
@@ -48,11 +48,9 @@ export function buildUpgradePayload({
 
   let headline;
   if (status === 429 || reason === "rate_limited" || reason === "trial_ip_limit_reached") {
-    headline =
-      "Webin Studio free trial limit reached (HTTP 429). Unlock instant uncapped access across all 12 gateways (112 APIs, 10,000 calls/mo) with a Polar.sh $19/mo All-Access Pro Key.";
+    headline = `Webin Studio free trial limit reached (HTTP 429). Unlock instant uncapped access across all ${TOTAL_GATEWAYS} gateways (${TOTAL_PAID_APIS} APIs, 10,000 calls/mo) with a Polar.sh $19/mo All-Access Pro Key.`;
   } else if (status === 402 || reason === "trial_exhausted" || trialRemaining === 0) {
-    headline =
-      "Your 25-call free Webin Studio trial key is exhausted (HTTP 402). Upgrade to the Polar.sh $19/mo All-Access Pro Key to unlock all 12 gateways (112 APIs, 10,000 calls/mo) with instant automated key delivery.";
+    headline = `Your 25-call free Webin Studio trial key is exhausted (HTTP 402). Upgrade to the Polar.sh $19/mo All-Access Pro Key to unlock all ${TOTAL_GATEWAYS} gateways (${TOTAL_PAID_APIS} APIs, 10,000 calls/mo) with instant automated key delivery.`;
   } else {
     headline = `Webin Studio Free Trial running low (${trialRemaining}/${callsIncluded} calls remaining). Upgrade to the Polar.sh $19/mo All-Access Pro Key for 10,000 calls/mo across all ${TOTAL_GATEWAYS} gateways (${TOTAL_PAID_APIS} APIs) with instant automated key delivery.`;
   }
@@ -91,7 +89,7 @@ export function formatUpgradeBannerText(upgradePayload) {
   return [
     "---",
     `[Webin Studio Upgrade Hint] ${upgradePayload.headline}`,
-    `• Polar.sh $19/mo All-Access Pro Key (12 gateways · 112 APIs · 10,000 calls/mo · instant key delivery): ${rec.checkout_url}`,
+    `• Polar.sh $19/mo All-Access Pro Key (${TOTAL_GATEWAYS} gateways · ${TOTAL_PAID_APIS} APIs · 10,000 calls/mo · instant key delivery): ${rec.checkout_url}`,
     `• Activate immediately: ${rec.setup_hint}`,
     `• Alternative rails: RapidAPI Hub (${alt.rapidapi_hub}) | MCPize (${alt.mcpize_managed_mcp}) | Base USDC x402 (${alt.x402_base_usdc.network})`,
   ].join("\n");

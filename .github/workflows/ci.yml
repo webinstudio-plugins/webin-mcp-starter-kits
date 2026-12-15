@@ -151,7 +151,19 @@ jobs:
           retry_live python georisk-supplychain-radar/georisk_radar.py --preview space
           retry_live python georisk-supplychain-radar/georisk_radar.py --preview risk Busan
 
-      - name: Run webin-mcp Unified 12-Gateway Bridge (Node + Python + Postman v2.1) unit & live E2E tests
+      - name: Run Cloud, AI & SaaS Outage Radar, LLM Failover & IODA Disruption CLI unit tests & live preview smoke check
+        run: |
+          retry_live() { for i in 1 2 3; do "$@" && return 0; echo "Retry $i/3 for: $*"; sleep $((i * 3)); done; return 1; }
+          python -m py_compile cloud-status-outage-radar/status_radar.py cloud-status-outage-radar/test_status_radar.py
+          python -m unittest discover -s cloud-status-outage-radar -v
+          retry_live python cloud-status-outage-radar/status_radar.py --preview vendor openai
+          retry_live python cloud-status-outage-radar/status_radar.py --preview failover
+          retry_live python cloud-status-outage-radar/status_radar.py --preview stack openai,anthropic,stripe,github,cloudflare,vercel
+          retry_live python cloud-status-outage-radar/status_radar.py --preview incidents
+          retry_live python cloud-status-outage-radar/status_radar.py --preview outages
+          retry_live python cloud-status-outage-radar/status_radar.py --preview probe https://stripe.com
+
+      - name: Run webin-mcp Unified 13-Gateway Bridge (Node + Python + Postman v2.1) unit & live E2E tests
         run: |
           python -m py_compile webin-mcp-bridge/webin_mcp_bridge.py webin-mcp-bridge/test_webin_mcp_bridge.py
           node --test webin-mcp-bridge/test/bridge.test.mjs

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * webin-mcp CLI v1.1.0 — Unified All-Access MCP Stdio Bridge for Webin Studio
- * (12 Live Cloudflare Workers Edge Gateways · 112 Paid Commercial APIs)
+ * webin-mcp CLI v1.2.0 — Unified All-Access MCP Stdio Bridge for Webin Studio
+ * (13 Live Cloudflare Workers Edge Gateways · 118 Paid Commercial APIs)
  *
  * Usage:
  *   webin-mcp                              # Run MCP stdio JSON-RPC 2.0 server
  *   webin-mcp --install claude             # Auto-configure Claude Desktop (+ cursor|windsurf|vscode)
  *   webin-mcp --install cursor --dry-run   # Preview non-destructive JSON merge without writing
  *   webin-mcp --demo                       # Run 3 fast live calls (SEC, Web ASM, GeoRisk)
- *   webin-mcp --list-tools                 # Print all 13 MCP tools
+ *   webin-mcp --list-tools                 # Print all 14 MCP tools
  *   webin-mcp --status                     # Inspect active key / trial quota
  *   webin-mcp --provision-trial            # Provision & cache a free 25-call trial key
  */
@@ -78,7 +78,7 @@ AUTH & AUTO-TRIAL (ZERO SIGNUP FRICTION)
   3. Otherwise automatically mints a real 25-call free trial key via POST /v1/trial-key.
 
 UPGRADE TO UNLIMITED PRODUCTION ACCESS
-  • Polar.sh $19/mo All-Access Pro Key (12 gateways · 112 APIs · 10,000 calls/mo):
+  • Polar.sh $19/mo All-Access Pro Key (${TOTAL_GATEWAYS} gateways · ${TOTAL_PAID_APIS} APIs · 10,000 calls/mo):
     ${UPGRADE_LINKS.polarAllAccess19}
   • RapidAPI Hub: ${UPGRADE_LINKS.rapidApiHub}
   • MCPize Storefront: ${UPGRADE_LINKS.mcpize}

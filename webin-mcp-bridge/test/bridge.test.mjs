@@ -58,13 +58,13 @@ function makeFakeResponse(body, { status = 200, headers = {} } = {}) {
 }
 
 describe("Catalog & Tool Metadata", () => {
-  it("covers all 12 live gateways and 112 paid APIs with 13 read-only MCP tools", () => {
-    assert.equal(TOTAL_GATEWAYS, 12);
-    assert.equal(TOTAL_PAID_APIS, 112);
+  it("covers all 13 live gateways and 118 paid APIs with 14 read-only MCP tools", () => {
+    assert.equal(TOTAL_GATEWAYS, 13);
+    assert.equal(TOTAL_PAID_APIS, 118);
 
     const tools = getMcpToolsList();
-    assert.ok(tools.length >= 12, `Expected >=12 tools, got ${tools.length}`);
-    assert.equal(tools.length, 13);
+    assert.ok(tools.length >= 13, `Expected >=13 tools, got ${tools.length}`);
+    assert.equal(tools.length, 14);
 
     const coveredGateways = new Set(
       TOOL_SPECS.filter((t) => t.gatewayKey).map((t) => t.gatewayKey)
@@ -113,6 +113,15 @@ describe("Catalog & Tool Metadata", () => {
     });
     assert.equal(saasRoute.path, "/v1/saas-pricing");
     assert.equal(saasRoute.body.targets[0].pricingUrl, "https://linear.app/pricing");
+
+    const statusTool = TOOL_SPECS.find((t) => t.name === "webin_cloud_status_radar");
+    assert.ok(statusTool, "Missing webin_cloud_status_radar tool");
+    assert.equal(statusTool.resolveRoute({}).path, "/v1/status/ai-failover");
+    assert.equal(statusTool.resolveRoute({ vendor: "openai" }).path, "/v1/status/vendor");
+    assert.equal(statusTool.resolveRoute({ vendors: "openai,anthropic" }).path, "/v1/status/stack-health");
+    assert.equal(statusTool.resolveRoute({ category: "ai" }).path, "/v1/status/incidents-feed");
+    assert.equal(statusTool.resolveRoute({ hours: 24 }).path, "/v1/status/internet-outages");
+    assert.equal(statusTool.resolveRoute({ url: "https://stripe.com" }).path, "/v1/status/endpoint-probe");
   });
 });
 
@@ -243,7 +252,7 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
       assert.deepEqual(pingResp.result, {});
 
       const listResp = await srv.handleMessage({ jsonrpc: "2.0", id: 3, method: "tools/list" });
-      assert.equal(listResp.result.tools.length, 13);
+      assert.equal(listResp.result.tools.length, 14);
 
       const statusResp = await srv.handleMessage({
         jsonrpc: "2.0",
@@ -253,8 +262,8 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
       });
       assert.equal(statusResp.result.isError, false);
       const parsedStatus = JSON.parse(statusResp.result.content[0].text);
-      assert.equal(parsedStatus.bridge.totalGateways, 12);
-      assert.equal(parsedStatus.bridge.totalPaidApis, 112);
+      assert.equal(parsedStatus.bridge.totalGateways, 13);
+      assert.equal(parsedStatus.bridge.totalPaidApis, 118);
       assert.equal(parsedStatus.upgrade.polarAllAccess19, POLAR_PRO_URL);
 
       const unknownResp = await srv.handleMessage({
@@ -413,34 +422,34 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
     await received;
     assert.equal(lines[0].id, 1);
     assert.equal(lines[0].result.serverInfo.name, "webin-mcp");
-    assert.equal(lines[0].result.serverInfo.version, "1.1.0");
+    assert.equal(lines[0].result.serverInfo.version, "1.2.0");
     assert.equal(lines[1].id, 2);
     assert.deepEqual(lines[1].result, {});
     assert.equal(lines[2].id, 3);
-    assert.equal(lines[2].result.tools.length, 13);
+    assert.equal(lines[2].result.tools.length, 14);
     assert.equal(stderr.trim(), "");
   });
 });
 
-describe("v1.1.0 IDE Auto-Installer (--install) & Live Demo (--demo)", () => {
-  it("bumps version to 1.1.0 consistently across catalog, package.json, pyproject.toml & CLI", () => {
-    assert.equal(BRIDGE_VERSION, "1.1.0");
+describe("v1.2.0 IDE Auto-Installer (--install) & Live Demo (--demo)", () => {
+  it("bumps version to 1.2.0 consistently across catalog, package.json, pyproject.toml & CLI", () => {
+    assert.equal(BRIDGE_VERSION, "1.2.0");
     const pkg = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")
     );
-    assert.equal(pkg.version, "1.1.0");
+    assert.equal(pkg.version, "1.2.0");
     const pyproj = fs.readFileSync(
       path.resolve(__dirname, "..", "pyproject.toml"),
       "utf8"
     );
-    assert.ok(pyproj.includes('version = "1.1.0"'));
+    assert.ok(pyproj.includes('version = "1.2.0"'));
 
     const cli = spawnSync(process.execPath, [BIN_PATH, "--version"], {
       encoding: "utf8",
       timeout: 10_000,
     });
     assert.equal(cli.status, 0);
-    assert.ok(cli.stdout.includes("webin-mcp 1.1.0"));
+    assert.ok(cli.stdout.includes("webin-mcp 1.2.0"));
   });
 
   it("supports --install <client> --dry-run across claude (mac/win/linux), cursor, windsurf, vscode", async () => {
@@ -718,7 +727,7 @@ describe("Postman Collection v2.1 (webin-studio-112-apis.postman_collection.json
       col.info?.schema,
       "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     );
-    assert.ok(Array.isArray(col.item) && col.item.length >= 13, "Expected >=13 folders (00 + 12 gateways)");
+    assert.ok(Array.isArray(col.item) && col.item.length >= 14, "Expected >=14 folders (00 + 13 gateways)");
 
     const varMap = new Map((col.variable || []).map((v) => [v.key, v.value]));
     assert.equal(varMap.get("WEBIN_API_KEY"), "");

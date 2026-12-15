@@ -1,10 +1,10 @@
 /**
- * Webin Studio Unified MCP Bridge — 12 Gateways / 112 Paid APIs Catalog & Tool Definitions
+ * Webin Studio Unified MCP Bridge — 13 Gateways / 118 Paid APIs Catalog & Tool Definitions
  * Zero external dependencies (Node.js 20+ stdlib only).
  */
 
 export const BRIDGE_NAME = "webin-mcp";
-export const BRIDGE_VERSION = "1.1.0";
+export const BRIDGE_VERSION = "1.2.0";
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const USER_AGENT = `webin-mcp/${BRIDGE_VERSION} (+https://github.com/webinstudio-plugins/webin-mcp-starter-kits)`;
 
@@ -90,6 +90,12 @@ export const GATEWAYS = {
     baseUrl: "https://webinstudio-georisk-weather-api.thenthenthen.workers.dev",
     endpointsCount: 6,
   },
+  status: {
+    id: "cloud-status-api",
+    name: "Cloud, AI & SaaS Outage Radar, LLM Failover & Global IODA Disruptions",
+    baseUrl: "https://webinstudio-cloud-status-api.thenthenthen.workers.dev",
+    endpointsCount: 6,
+  },
   x402: {
     id: "x402-mcp-gateway",
     name: "SaaS Pricing, 450+ AI Model Intel, <2ms Guardrails, Arb & Korea KRX",
@@ -98,11 +104,11 @@ export const GATEWAYS = {
   },
 };
 
-export const TOTAL_GATEWAYS = Object.keys(GATEWAYS).length; // 12
+export const TOTAL_GATEWAYS = Object.keys(GATEWAYS).length; // 13
 export const TOTAL_PAID_APIS = Object.values(GATEWAYS).reduce(
   (sum, g) => sum + g.endpointsCount,
   0
-); // 112
+); // 118
 
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
@@ -122,7 +128,7 @@ function cleanObj(obj) {
 }
 
 /**
- * 12 Flagship Composite Vertical Gateway Tools + 1 Local Account Status Tool (13 total)
+ * 13 Flagship Composite Vertical Gateway Tools + 1 Local Account Status Tool (14 total)
  */
 export const TOOL_SPECS = [
   {
@@ -1016,6 +1022,119 @@ export const TOOL_SPECS = [
     },
   },
   {
+    name: "webin_cloud_status_radar",
+    gatewayKey: "status",
+    title: "Cloud, AI & SaaS Outage Radar, LLM Failover Health & IODA Disruptions",
+    description:
+      "Monitor real-time operational health across 20 tier-1 Cloud, AI, DevOps, Payment & Database vendors (OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel, Supabase, HashiCorp, etc.), run automated OpenAI/Anthropic LLM failover routing, compute 1-10 vendor stack blast-radius scores (0-100 + Slack/PagerDuty summaries), stream cross-vendor incidents & Georgia Tech IODA API v2 global internet outages, and execute SSRF-hardened synthetic HTTPS endpoint probes.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "Cloud & AI Outage Radar, LLM Failover & IODA Telemetry",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: [
+            "ai_failover",
+            "vendor_status",
+            "stack_health",
+            "incidents_feed",
+            "internet_outages",
+            "endpoint_probe",
+          ],
+          description:
+            "Operation mode. Auto-selects 'endpoint_probe' if url passed, 'stack_health' if vendors passed, 'vendor_status' if vendor passed, 'incidents_feed' if category passed, 'internet_outages' if hours/entity_type passed; defaults to 'ai_failover'.",
+        },
+        vendor: {
+          type: "string",
+          description:
+            "Tier-1 vendor slug for vendor_status (e.g. openai, anthropic, cloudflare, github, stripe, vercel, supabase).",
+        },
+        preferred_llm: {
+          type: "string",
+          enum: ["anthropic", "openai"],
+          description: "Tie-breaker LLM provider for ai_failover when both are healthy (default anthropic).",
+        },
+        vendors: {
+          type: "string",
+          description:
+            "Comma-separated list of 1-10 vendor slugs for stack_health (e.g. 'openai,anthropic,stripe,github,cloudflare,vercel').",
+        },
+        category: {
+          type: "string",
+          enum: ["all", "ai", "cloud", "devtools", "payments", "databases"],
+          description: "Vendor category filter for incidents_feed (default all).",
+        },
+        hours: {
+          type: "integer",
+          minimum: 1,
+          maximum: 168,
+          description: "Lookback window in hours for internet_outages (1-168, default 24).",
+        },
+        entity_type: {
+          type: "string",
+          enum: ["all", "country", "asn", "region"],
+          description: "Entity filter for Georgia Tech IODA internet_outages (default all).",
+        },
+        url: {
+          type: "string",
+          description: "Public HTTP/HTTPS URL for SSRF-hardened endpoint_probe (e.g. https://stripe.com).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 50,
+          description: "Max active incidents or IODA outage alerts to return.",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const mode =
+        args.mode ||
+        (args.url
+          ? "endpoint_probe"
+          : args.vendors
+            ? "stack_health"
+            : args.vendor
+              ? "vendor_status"
+              : args.category
+                ? "incidents_feed"
+                : args.hours !== undefined || args.entity_type
+                  ? "internet_outages"
+                  : "ai_failover");
+      const map = {
+        ai_failover: "/v1/status/ai-failover",
+        vendor_status: "/v1/status/vendor",
+        stack_health: "/v1/status/stack-health",
+        incidents_feed: "/v1/status/incidents-feed",
+        internet_outages: "/v1/status/internet-outages",
+        endpoint_probe: "/v1/status/endpoint-probe",
+      };
+      const path = map[mode] || map.ai_failover;
+      const body = cleanObj({
+        vendor: args.vendor,
+        preferred_llm: args.preferred_llm,
+        vendors: args.vendors,
+        category: args.category,
+        hours: args.hours,
+        entity_type: args.entity_type,
+        url: args.url,
+        limit: args.limit,
+      });
+      if (mode === "vendor_status" && !body.vendor) body.vendor = "openai";
+      if (mode === "ai_failover" && !body.preferred_llm) body.preferred_llm = "anthropic";
+      if (mode === "stack_health" && !body.vendors) {
+        body.vendors = "openai,anthropic,stripe,github,cloudflare,vercel";
+      }
+      if (mode === "incidents_feed" && !body.category) body.category = "all";
+      if (mode === "internet_outages" && body.hours === undefined) body.hours = 24;
+      if (mode === "endpoint_probe" && !body.url) body.url = "https://stripe.com";
+      return { path, body };
+    },
+  },
+  {
     name: "webin_saas_ai_market_intel",
     gatewayKey: "x402",
     title: "SaaS Pricing Drift, 450+ AI Model Intel, <2ms Guardrails & Market Arb",
@@ -1138,13 +1257,13 @@ export const TOOL_SPECS = [
     name: "webin_account_status",
     gatewayKey: null,
     localOnly: true,
-    title: "Webin Studio Auth Status, Trial Quota & 12-Gateway Catalog",
+    title: "Webin Studio Auth Status, Trial Quota & 13-Gateway Catalog",
     description:
-      "Inspect your active Webin Studio API key source (WEBIN_API_KEY env vs auto-provisioned ~/.webin-mcp/credentials.json trial key), remaining free trial calls, full 12-gateway / 112-API catalog, and instant Polar.sh $19/mo All-Access Pro upgrade links. Never exposes raw secrets and consumes 0 API calls.",
+      "Inspect your active Webin Studio API key source (WEBIN_API_KEY env vs auto-provisioned ~/.webin-mcp/credentials.json trial key), remaining free trial calls, full 13-gateway / 118-API catalog, and instant Polar.sh $19/mo All-Access Pro upgrade links. Never exposes raw secrets and consumes 0 API calls.",
     annotations: {
       ...READ_ONLY_ANNOTATIONS,
       openWorldHint: false,
-      title: "Webin Studio Account & 12-Gateway Status",
+      title: "Webin Studio Account & 13-Gateway Status",
     },
     inputSchema: {
       type: "object",

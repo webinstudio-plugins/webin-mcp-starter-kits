@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Webin Studio Unified All-Access PLG MCP Bridge (Python 3.9+ Zero-Dependency).
 
-Aggregates flagship commercial endpoints across all 12 live Cloudflare Workers
-edge gateways (112 paid APIs) behind a single MCP stdio JSON-RPC 2.0 server.
+Aggregates flagship commercial endpoints across all 13 live Cloudflare Workers
+edge gateways (118 paid APIs) behind a single MCP stdio JSON-RPC 2.0 server.
 
 Ready for `uvx webin-mcp`, `pip install webin-mcp`, or direct `python webin_mcp_bridge.py`.
 
@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 BRIDGE_NAME = "webin-mcp"
-BRIDGE_VERSION = "1.1.0"
+BRIDGE_VERSION = "1.2.0"
 MCP_PROTOCOL_VERSION = "2025-03-26"
 USER_AGENT = (
     f"webin-mcp-python/{BRIDGE_VERSION} "
@@ -120,6 +120,12 @@ GATEWAYS: Dict[str, Dict[str, Any]] = {
         "id": "georisk-weather-api",
         "name": "Global Supply-Chain Weather, USGS/NASA Hazards, Marine, AQI & Space",
         "baseUrl": "https://webinstudio-georisk-weather-api.thenthenthen.workers.dev",
+        "endpointsCount": 6,
+    },
+    "status": {
+        "id": "cloud-status-api",
+        "name": "Cloud, AI & SaaS Outage Radar, LLM Failover & Global IODA Disruptions",
+        "baseUrl": "https://webinstudio-cloud-status-api.thenthenthen.workers.dev",
         "endpointsCount": 6,
     },
     "x402": {
@@ -519,6 +525,56 @@ def _resolve_georisk(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
         and "lat" not in body
     ):
         body["city"] = "Busan"
+    return path, body
+
+
+def _resolve_status(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
+    mode = args.get("mode") or (
+        "endpoint_probe"
+        if args.get("url")
+        else "stack_health"
+        if args.get("vendors")
+        else "vendor_status"
+        if args.get("vendor")
+        else "incidents_feed"
+        if args.get("category")
+        else "internet_outages"
+        if args.get("hours") is not None or args.get("entity_type")
+        else "ai_failover"
+    )
+    routes = {
+        "ai_failover": "/v1/status/ai-failover",
+        "vendor_status": "/v1/status/vendor",
+        "stack_health": "/v1/status/stack-health",
+        "incidents_feed": "/v1/status/incidents-feed",
+        "internet_outages": "/v1/status/internet-outages",
+        "endpoint_probe": "/v1/status/endpoint-probe",
+    }
+    path = routes.get(mode, routes["ai_failover"])
+    body = _clean_dict(
+        {
+            "vendor": args.get("vendor"),
+            "preferred_llm": args.get("preferred_llm"),
+            "vendors": args.get("vendors"),
+            "category": args.get("category"),
+            "hours": args.get("hours"),
+            "entity_type": args.get("entity_type"),
+            "url": args.get("url"),
+            "limit": args.get("limit"),
+        }
+    )
+    if mode == "vendor_status" and "vendor" not in body:
+        body["vendor"] = "openai"
+    elif mode == "ai_failover" and "preferred_llm" not in body:
+        body["preferred_llm"] = "anthropic"
+    elif mode == "stack_health" and "vendors" not in body:
+        body["vendors"] = "openai,anthropic,stripe,github,cloudflare,vercel"
+    elif mode == "incidents_feed" and "category" not in body:
+        body["category"] = "all"
+    elif mode == "internet_outages" and "hours" not in body:
+        body["hours"] = 24
+    elif mode == "endpoint_probe" and "url" not in body:
+        body["url"] = "https://stripe.com"
     return path, body
 
 
@@ -941,6 +997,50 @@ TOOL_SPECS: List[Dict[str, Any]] = [
         "resolver": _resolve_georisk,
     },
     {
+        "name": "webin_cloud_status_radar",
+        "gatewayKey": "status",
+        "title": "Cloud, AI & SaaS Outage Radar, LLM Failover Health & IODA Disruptions",
+        "description": (
+            "Monitor real-time operational health across 20 tier-1 Cloud, AI, DevOps, Payment & "
+            "Database vendors (OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel, Supabase, "
+            "HashiCorp, etc.), run automated OpenAI/Anthropic LLM failover routing, compute 1-10 "
+            "vendor stack blast-radius scores, stream cross-vendor incidents & Georgia Tech IODA "
+            "API v2 internet outages, and execute SSRF-hardened synthetic HTTPS endpoint probes."
+        ),
+        "annotations": {
+            **READ_ONLY_ANNOTATIONS,
+            "title": "Cloud & AI Outage Radar, LLM Failover & IODA Telemetry",
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "ai_failover",
+                        "vendor_status",
+                        "stack_health",
+                        "incidents_feed",
+                        "internet_outages",
+                        "endpoint_probe",
+                    ],
+                },
+                "vendor": {"type": "string"},
+                "preferred_llm": {"type": "string", "enum": ["anthropic", "openai"]},
+                "vendors": {"type": "string"},
+                "category": {
+                    "type": "string",
+                    "enum": ["all", "ai", "cloud", "devtools", "payments", "databases"],
+                },
+                "hours": {"type": "integer", "minimum": 1, "maximum": 168},
+                "entity_type": {"type": "string", "enum": ["all", "country", "asn", "region"]},
+                "url": {"type": "string"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+            },
+        },
+        "resolver": _resolve_status,
+    },
+    {
         "name": "webin_saas_ai_market_intel",
         "gatewayKey": "x402",
         "title": "SaaS Pricing Drift, 450+ AI Model Intel, <2ms Guardrails & Market Arb",
@@ -981,16 +1081,16 @@ TOOL_SPECS: List[Dict[str, Any]] = [
         "name": "webin_account_status",
         "gatewayKey": None,
         "localOnly": True,
-        "title": "Webin Studio Auth Status, Trial Quota & 12-Gateway Catalog",
+        "title": "Webin Studio Auth Status, Trial Quota & 13-Gateway Catalog",
         "description": (
             "Inspect your active Webin Studio API key source (WEBIN_API_KEY env vs cached "
-            "~/.webin-mcp/credentials.json trial key), remaining free trial calls, full 12-gateway / "
-            "112-API catalog, and Polar.sh $19/mo All-Access Pro upgrade links. Consumes 0 API calls."
+            "~/.webin-mcp/credentials.json trial key), remaining free trial calls, full 13-gateway / "
+            "118-API catalog, and Polar.sh $19/mo All-Access Pro upgrade links. Consumes 0 API calls."
         ),
         "annotations": {
             **READ_ONLY_ANNOTATIONS,
             "openWorldHint": False,
-            "title": "Webin Studio Account & 12-Gateway Status",
+            "title": "Webin Studio Account & 13-Gateway Status",
         },
         "inputSchema": {"type": "object", "properties": {}},
     },
@@ -1179,7 +1279,7 @@ def format_upgrade_banner_text(upgrade: Dict[str, Any]) -> str:
         [
             "---",
             f"[Webin Studio Upgrade Hint] {upgrade['headline']}",
-            f"• Polar.sh $19/mo All-Access Pro Key (12 gateways · 112 APIs · 10,000 calls/mo · instant key delivery): {rec['checkout_url']}",
+            f"• Polar.sh $19/mo All-Access Pro Key ({TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} APIs · 10,000 calls/mo · instant key delivery): {rec['checkout_url']}",
             f"• Activate immediately: {rec['setup_hint']}",
             f"• Alternative rails: RapidAPI Hub ({alt['rapidapi_hub']}) | MCPize ({alt['mcpize_managed_mcp']}) | Base USDC x402 ({alt['x402_base_usdc']['network']})",
         ]
@@ -1549,7 +1649,7 @@ class WebinMcpBridgeServer:
             ],
             "upgrade": {
                 "polarAllAccess19": UPGRADE_LINKS["polarAllAccess19"],
-                "planDetails": "All 12 gateways · 112 paid APIs · 10,000 calls/mo · instant automated key delivery",
+                "planDetails": f"All {TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} paid APIs · 10,000 calls/mo · instant automated key delivery",
                 "rapidApiHub": UPGRADE_LINKS["rapidApiHub"],
                 "mcpize": UPGRADE_LINKS["mcpize"],
                 "x402BaseUsdc": UPGRADE_LINKS["x402Network"],
@@ -2638,10 +2738,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             "            [--skip-trial]                Skip pre-provisioning trial key\n"
             "            [--json]                      Output machine-readable JSON\n"
             "  webin-mcp --demo [--preview] [--json]   Run 3 parallel live calls (SEC, Web ASM, GeoRisk) in ~3s\n"
-            "  webin-mcp --list-tools                  List all 13 flagship composite MCP tools\n"
+            f"  webin-mcp --list-tools                  List all {len(TOOL_SPECS)} flagship composite MCP tools\n"
             "  webin-mcp --status                      Inspect active key, cached trial quota & upgrade links\n"
             "  webin-mcp --provision-trial             Mint & cache a free 25-call cross-gateway trial key\n\n"
-            f"Polar.sh $19/mo All-Access Pro Key (12 gateways · 112 APIs · 10,000 calls/mo):\n"
+            f"Polar.sh $19/mo All-Access Pro Key ({TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} APIs · 10,000 calls/mo):\n"
             f"  {UPGRADE_LINKS['polarAllAccess19']}\n"
         )
         return 0

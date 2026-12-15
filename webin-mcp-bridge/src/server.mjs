@@ -1,8 +1,8 @@
 /**
- * Webin Studio Unified MCP Stdio JSON-RPC 2.0 Server (v1.1.0)
+ * Webin Studio Unified MCP Stdio JSON-RPC 2.0 Server (v1.2.0)
  *
- * Aggregates flagship commercial endpoints across all 12 live Cloudflare Workers
- * gateways (112 paid APIs) behind a single zero-signup stdio MCP bridge.
+ * Aggregates flagship commercial endpoints across all 13 live Cloudflare Workers
+ * gateways (118 paid APIs) behind a single zero-signup stdio MCP bridge.
  */
 
 import {
@@ -326,7 +326,7 @@ export class WebinMcpBridgeServer {
       })),
       upgrade: {
         polarAllAccess19: UPGRADE_LINKS.polarAllAccess19,
-        planDetails: "All 12 gateways · 112 paid APIs · 10,000 calls/mo · instant automated key delivery",
+        planDetails: `All ${TOTAL_GATEWAYS} gateways · ${TOTAL_PAID_APIS} paid APIs · 10,000 calls/mo · instant automated key delivery`,
         rapidApiHub: UPGRADE_LINKS.rapidApiHub,
         mcpize: UPGRADE_LINKS.mcpize,
         x402BaseUsdc: UPGRADE_LINKS.x402Network,
