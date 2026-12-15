@@ -4,7 +4,7 @@
  */
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,6 +12,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  BRIDGE_VERSION,
   GATEWAYS,
   TOOL_SPECS,
   TOTAL_GATEWAYS,
@@ -21,6 +22,12 @@ import {
   getMcpToolsList,
 } from "../src/catalog.mjs";
 import { CredentialManager, maskApiKey, parseTrialExpiryMs } from "../src/credentials.mjs";
+import { formatDemoReport, runLiveDemo } from "../src/demo.mjs";
+import {
+  formatInstallReport,
+  installClientConfig,
+  resolveClientConfigSpec,
+} from "../src/installer.mjs";
 import { WebinMcpBridgeServer } from "../src/server.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -406,11 +413,293 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
     await received;
     assert.equal(lines[0].id, 1);
     assert.equal(lines[0].result.serverInfo.name, "webin-mcp");
+    assert.equal(lines[0].result.serverInfo.version, "1.1.0");
     assert.equal(lines[1].id, 2);
     assert.deepEqual(lines[1].result, {});
     assert.equal(lines[2].id, 3);
     assert.equal(lines[2].result.tools.length, 13);
     assert.equal(stderr.trim(), "");
+  });
+});
+
+describe("v1.1.0 IDE Auto-Installer (--install) & Live Demo (--demo)", () => {
+  it("bumps version to 1.1.0 consistently across catalog, package.json, pyproject.toml & CLI", () => {
+    assert.equal(BRIDGE_VERSION, "1.1.0");
+    const pkg = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")
+    );
+    assert.equal(pkg.version, "1.1.0");
+    const pyproj = fs.readFileSync(
+      path.resolve(__dirname, "..", "pyproject.toml"),
+      "utf8"
+    );
+    assert.ok(pyproj.includes('version = "1.1.0"'));
+
+    const cli = spawnSync(process.execPath, [BIN_PATH, "--version"], {
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.equal(cli.status, 0);
+    assert.ok(cli.stdout.includes("webin-mcp 1.1.0"));
+  });
+
+  it("supports --install <client> --dry-run across claude (mac/win/linux), cursor, windsurf, vscode", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "webin-install-dry-"));
+    try {
+      const homeDir = path.join(tmpDir, "home");
+      const cwd = path.join(tmpDir, "project");
+      fs.mkdirSync(homeDir, { recursive: true });
+      fs.mkdirSync(cwd, { recursive: true });
+
+      const mac = resolveClientConfigSpec("claude", {
+        platform: "darwin",
+        homeDir,
+        cwd,
+      });
+      assert.ok(
+        mac.configPath.endsWith(
+          path.join("Application Support", "Claude", "claude_desktop_config.json")
+        )
+      );
+      const win = resolveClientConfigSpec("claude", {
+        platform: "win32",
+        env: { APPDATA: path.join(tmpDir, "Roaming") },
+        homeDir,
+        cwd,
+      });
+      assert.ok(
+        win.configPath.endsWith(
+          path.join("Roaming", "Claude", "claude_desktop_config.json")
+        )
+      );
+      const lin = resolveClientConfigSpec("claude", {
+        platform: "linux",
+        env: { XDG_CONFIG_HOME: path.join(tmpDir, "xdg") },
+        homeDir,
+        cwd,
+      });
+      assert.ok(
+        lin.configPath.endsWith(
+          path.join("xdg", "Claude", "claude_desktop_config.json")
+        )
+      );
+
+      for (const [client, rootKey] of [
+        ["claude", "mcpServers"],
+        ["cursor", "mcpServers"],
+        ["windsurf", "mcpServers"],
+        ["vscode", "servers"],
+      ]) {
+        const res = await installClientConfig({
+          client,
+          dryRun: true,
+          homeDir,
+          cwd,
+          env: {},
+          credentialsPath: path.join(tmpDir, "creds.json"),
+        });
+        assert.equal(res.ok, true);
+        assert.equal(res.dryRun, true);
+        assert.equal(res.rootKey, rootKey);
+        assert.equal(res.serverName, "webin-studio");
+        assert.equal(res.serverEntry.command, "uvx");
+        assert.deepEqual(res.serverEntry.args, ["webin-mcp"]);
+        if (client === "vscode") assert.equal(res.serverEntry.type, "stdio");
+        assert.equal(fs.existsSync(res.configPath), false, "dry-run must not write disk");
+        const report = formatInstallReport(res);
+        assert.ok(report.includes("DRY RUN"));
+        assert.ok(report.includes(POLAR_PRO_URL));
+      }
+
+      const cliDry = spawnSync(
+        process.execPath,
+        [BIN_PATH, "--install", "cursor", "--dry-run", "--json"],
+        { encoding: "utf8", timeout: 10_000 }
+      );
+      assert.equal(cliDry.status, 0);
+      const parsed = JSON.parse(cliDry.stdout);
+      assert.equal(parsed.ok, true);
+      assert.equal(parsed.dryRun, true);
+      assert.equal(parsed.client, "cursor");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("merges real temp-dir JSON non-destructively, preserves existing servers, creates .bak & provisions trial", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "webin-install-merge-"));
+    try {
+      const homeDir = path.join(tmpDir, "home");
+      const credPath = path.join(tmpDir, "credentials.json");
+      const windsurfCfg = path.join(
+        homeDir,
+        ".codeium",
+        "windsurf",
+        "mcp_config.json"
+      );
+      fs.mkdirSync(path.dirname(windsurfCfg), { recursive: true });
+
+      const originalObj = {
+        customSetting: true,
+        mcpServers: {
+          filesystem: { command: "npx", args: ["-y", "mcp-fs"] },
+          postgres: { command: "uvx", args: ["mcp-server-postgres"] },
+        },
+      };
+      const originalRaw = JSON.stringify(originalObj, null, 2) + "\n";
+      fs.writeFileSync(windsurfCfg, originalRaw, "utf8");
+
+      const futureSec = Math.floor(Date.now() / 1000) + 86400;
+      const fakeKey = `WEBIN_TRIAL_${futureSec}_feedbeef_0123456789abcdef`;
+      let mintCount = 0;
+
+      const res = await installClientConfig({
+        client: "windsurf",
+        dryRun: false,
+        homeDir,
+        env: {},
+        credentialsPath: credPath,
+        fetchImpl: async (url) => {
+          mintCount += 1;
+          assert.equal(url, TRIAL_PROVISION_URL);
+          return makeFakeResponse({ ok: true, apiKey: fakeKey, callsIncluded: 25 });
+        },
+      });
+
+      assert.equal(res.ok, true);
+      assert.equal(mintCount, 1);
+      assert.equal(res.auth.status, "auto_provisioned_trial_key");
+      assert.deepEqual(new Set(res.preservedServers), new Set(["filesystem", "postgres"]));
+      assert.ok(fs.existsSync(credPath), "Expected auto-provisioned credentials.json");
+
+      const bakPath = `${windsurfCfg}.bak`;
+      assert.ok(fs.existsSync(bakPath), "Expected .bak backup file");
+      assert.equal(fs.readFileSync(bakPath, "utf8"), originalRaw);
+
+      const merged = JSON.parse(fs.readFileSync(windsurfCfg, "utf8"));
+      assert.equal(merged.customSetting, true);
+      assert.deepEqual(merged.mcpServers.filesystem, originalObj.mcpServers.filesystem);
+      assert.deepEqual(merged.mcpServers.postgres, originalObj.mcpServers.postgres);
+      assert.deepEqual(merged.mcpServers["webin-studio"], {
+        command: "uvx",
+        args: ["webin-mcp"],
+      });
+
+      const report = formatInstallReport(res);
+      assert.ok(report.includes("INSTALLED"));
+      assert.ok(report.includes(".bak"));
+      assert.ok(report.includes(POLAR_PRO_URL));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("runs --demo across 3 gateways (trial path + automatic 429 preview fallback)", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "webin-demo-test-"));
+    try {
+      const credPath = path.join(tmpDir, "credentials.json");
+      const futureSec = Math.floor(Date.now() / 1000) + 86400;
+      const fakeKey = `WEBIN_TRIAL_${futureSec}_11223344_0123456789abcdef`;
+
+      const demoRes = await runLiveDemo({
+        env: {},
+        credentialsPath: credPath,
+        fetchImpl: async (url) => {
+          if (url.includes("/v1/trial-key")) {
+            return makeFakeResponse({ ok: true, apiKey: fakeKey, callsIncluded: 25 });
+          }
+          if (url.includes("/v1/sec/13f-holdings")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                managerName: "BERKSHIRE HATHAWAY INC",
+                totalPortfolioValueUsd: 304196581325,
+                totalUniquePositions: 30,
+                reportDate: "2026-09-30",
+                holdings: [{ issuer: "APPLE INC" }],
+              },
+              { headers: { "x-webin-trial-remaining": "24" } }
+            );
+          }
+          if (url.includes("/v1/asm/tech-stack")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                domain: "stripe.com",
+                techCount: 14,
+                technologies: [{ name: "Stripe" }, { name: "Cloudflare" }],
+              },
+              { headers: { "x-webin-trial-remaining": "23" } }
+            );
+          }
+          if (url.includes("/v1/geo/supply-chain-risk")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                location: { name: "Busan", countryCode: "KR" },
+                disruptionScore: 4,
+                disruptionTier: "LOW",
+              },
+              { headers: { "x-webin-trial-remaining": "22" } }
+            );
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        },
+      });
+
+      assert.equal(demoRes.ok, true);
+      assert.equal(demoRes.passedCount, 3);
+      const report = formatDemoReport(demoRes);
+      assert.ok(report.includes("BERKSHIRE HATHAWAY INC"));
+      assert.ok(report.includes("$304.20B"));
+      assert.ok(report.includes("stripe.com"));
+      assert.ok(report.includes("Busan, KR"));
+      assert.ok(report.includes("uvx webin-mcp --install claude"));
+      assert.ok(report.includes(POLAR_PRO_URL));
+
+      // Verify preview fallback when trial provisioning returns HTTP 429
+      const fallbackRes = await runLiveDemo({
+        env: {},
+        credentialsPath: path.join(tmpDir, "fallback-creds.json"),
+        fetchImpl: async (url) => {
+          if (url.includes("/v1/trial-key")) {
+            return makeFakeResponse(
+              { ok: false, code: "trial_ip_limit_reached" },
+              { status: 429 }
+            );
+          }
+          if (url.includes("/v1/preview/sec/13f-holdings")) {
+            return makeFakeResponse({
+              preview: true,
+              data: { ok: true, managerName: "BERKSHIRE HATHAWAY INC", totalUniquePositions: 30 },
+            });
+          }
+          if (url.includes("/v1/preview/asm/tech-stack")) {
+            return makeFakeResponse({
+              preview: true,
+              data: { ok: true, domain: "stripe.com", technologies: [{ name: "Stripe" }] },
+            });
+          }
+          if (url.includes("/v1/preview/geo/supply-chain-risk")) {
+            return makeFakeResponse({
+              preview: true,
+              data: {
+                ok: true,
+                location: { name: "Busan", countryCode: "KR" },
+                disruptionScore: 4,
+                disruptionTier: "LOW",
+              },
+            });
+          }
+          throw new Error(`Unexpected URL in fallback: ${url}`);
+        },
+      });
+      assert.equal(fallbackRes.ok, true);
+      assert.equal(fallbackRes.auth.mode, "free_preview_fallback");
+      assert.ok(fallbackRes.calls.every((c) => c.mode === "preview"));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
 

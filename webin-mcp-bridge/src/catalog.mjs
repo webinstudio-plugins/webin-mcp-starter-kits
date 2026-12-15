@@ -4,7 +4,7 @@
  */
 
 export const BRIDGE_NAME = "webin-mcp";
-export const BRIDGE_VERSION = "1.0.0";
+export const BRIDGE_VERSION = "1.1.0";
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const USER_AGENT = `webin-mcp/${BRIDGE_VERSION} (+https://github.com/webinstudio-plugins/webin-mcp-starter-kits)`;
 

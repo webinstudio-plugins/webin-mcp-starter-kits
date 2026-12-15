@@ -1,7 +1,7 @@
 {
   "name": "webin-mcp",
-  "version": "1.0.0",
-  "description": "Unified all-access MCP stdio bridge for Webin Studio's 12 live Cloudflare Workers edge gateways (112 commercial APIs) with automatic 25-call zero-signup trial provisioning.",
+  "version": "1.1.0",
+  "description": "Unified all-access MCP stdio bridge for Webin Studio's 12 live Cloudflare Workers edge gateways (112 commercial APIs) with 1-command IDE auto-installer, live --demo mode, and automatic 25-call zero-signup trial provisioning.",
   "type": "module",
   "bin": {
     "webin-mcp": "./bin/webin-mcp.mjs"
@@ -11,7 +11,9 @@
     ".": "./src/server.mjs",
     "./catalog": "./src/catalog.mjs",
     "./credentials": "./src/credentials.mjs",
-    "./conversion": "./src/conversion.mjs"
+    "./conversion": "./src/conversion.mjs",
+    "./installer": "./src/installer.mjs",
+    "./demo": "./src/demo.mjs"
   },
   "files": [
     "bin/",

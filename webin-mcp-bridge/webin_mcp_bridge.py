@@ -24,12 +24,13 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 BRIDGE_NAME = "webin-mcp"
-BRIDGE_VERSION = "1.0.0"
+BRIDGE_VERSION = "1.1.0"
 MCP_PROTOCOL_VERSION = "2025-03-26"
 USER_AGENT = (
     f"webin-mcp-python/{BRIDGE_VERSION} "
@@ -1065,6 +1066,22 @@ def _default_http_post(
         return int(exc.code), resp_headers, text
 
 
+def _default_http_get(
+    url: str, headers: Dict[str, str], timeout: int = 30
+) -> Tuple[int, Dict[str, str], str]:
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = int(resp.status)
+            resp_headers = {k.lower(): v for k, v in resp.headers.items()}
+            text = resp.read().decode("utf-8", errors="replace")
+            return status, resp_headers, text
+    except urllib.error.HTTPError as exc:
+        resp_headers = {k.lower(): v for k, v in (exc.headers.items() if exc.headers else [])}
+        text = exc.read().decode("utf-8", errors="replace")
+        return int(exc.code), resp_headers, text
+
+
 def extract_trial_remaining(
     headers: Optional[Dict[str, str]], body: Optional[Dict[str, Any]] = None
 ) -> Optional[int]:
@@ -1864,6 +1881,733 @@ def run_stdio_loop(
             out.flush()
 
 
+SUPPORTED_CLIENTS: Tuple[str, ...] = ("claude", "cursor", "windsurf", "vscode")
+DEFAULT_SERVER_NAME = "webin-studio"
+
+_CLIENT_ALIASES: Dict[str, str] = {
+    "claude": "claude",
+    "claude-desktop": "claude",
+    "claudedesktop": "claude",
+    "cursor": "cursor",
+    "windsurf": "windsurf",
+    "vscode": "vscode",
+    "vs-code": "vscode",
+    "code": "vscode",
+}
+
+
+def normalize_client(raw_client: Optional[str]) -> Optional[str]:
+    key = str(raw_client or "").strip().lower()
+    return _CLIENT_ALIASES.get(key)
+
+
+def resolve_client_config_spec(
+    raw_client: str,
+    *,
+    platform: Optional[str] = None,
+    env: Optional[Dict[str, str]] = None,
+    home_dir: Optional[Path] = None,
+    cwd: Optional[Path] = None,
+    config_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    client = normalize_client(raw_client)
+    if not client:
+        raise ValueError(
+            f'Unsupported client "{raw_client}". Supported clients: {", ".join(SUPPORTED_CLIENTS)}.'
+        )
+
+    plat = platform or sys.platform
+    env_map = env if env is not None else os.environ
+    home = Path(home_dir) if home_dir is not None else Path.home()
+    work_dir = Path(cwd) if cwd is not None else Path.cwd()
+
+    if client == "claude":
+        display_name = "Claude Desktop"
+        root_key = "mcpServers"
+        restart_hint = "Quit and reopen Claude Desktop to load the 13 Webin Studio MCP tools."
+        if plat == "darwin":
+            default_path = (
+                home
+                / "Library"
+                / "Application Support"
+                / "Claude"
+                / "claude_desktop_config.json"
+            )
+        elif plat.startswith("win"):
+            appdata = (env_map.get("APPDATA") or "").strip()
+            base = Path(appdata) if appdata else (home / "AppData" / "Roaming")
+            default_path = base / "Claude" / "claude_desktop_config.json"
+        else:
+            xdg = (env_map.get("XDG_CONFIG_HOME") or "").strip()
+            base = Path(xdg) if xdg else (home / ".config")
+            default_path = base / "Claude" / "claude_desktop_config.json"
+    elif client == "cursor":
+        display_name = "Cursor"
+        root_key = "mcpServers"
+        restart_hint = "Reload Cursor (or open Settings -> MCP -> Refresh) to activate webin-studio."
+        default_path = home / ".cursor" / "mcp.json"
+    elif client == "windsurf":
+        display_name = "Windsurf"
+        root_key = "mcpServers"
+        restart_hint = "Reload Windsurf (Cascade -> MCP -> Refresh) to activate webin-studio."
+        default_path = home / ".codeium" / "windsurf" / "mcp_config.json"
+    else:
+        display_name = "VS Code"
+        root_key = "servers"
+        restart_hint = (
+            "Reload VS Code (Cmd/Ctrl+Shift+P -> MCP: List Servers) to start webin-studio in Copilot Chat."
+        )
+        default_path = work_dir / ".vscode" / "mcp.json"
+
+    resolved_path = (
+        (work_dir / config_path).resolve()
+        if config_path is not None and not Path(config_path).is_absolute()
+        else (Path(config_path) if config_path is not None else default_path)
+    )
+    return {
+        "client": client,
+        "displayName": display_name,
+        "configPath": resolved_path,
+        "rootKey": root_key,
+        "restartHint": restart_hint,
+    }
+
+
+def build_server_entry(
+    *,
+    client: str,
+    runtime: str = "uvx",
+    env_key: str = "",
+) -> Dict[str, Any]:
+    norm_rt = str(runtime or "uvx").strip().lower()
+    if norm_rt == "uvx":
+        base: Dict[str, Any] = {"command": "uvx", "args": ["webin-mcp"]}
+    elif norm_rt == "npx":
+        base = {"command": "npx", "args": ["-y", "webin-mcp"]}
+    elif norm_rt == "python":
+        base = {"command": sys.executable, "args": [str(Path(__file__).resolve())]}
+    elif norm_rt == "webin-mcp":
+        base = {"command": "webin-mcp", "args": []}
+    else:
+        raise ValueError(
+            f'Unsupported runtime "{runtime}". Supported runtimes: uvx, npx, python, webin-mcp.'
+        )
+
+    entry: Dict[str, Any] = {"type": "stdio", **base} if client == "vscode" else dict(base)
+    # Keep workspace-local .vscode/mcp.json free of raw keys to prevent accidental git commits.
+    if env_key and client != "vscode":
+        entry["env"] = {"WEBIN_API_KEY": env_key}
+    return entry
+
+
+def install_client_config(
+    raw_client: str,
+    *,
+    dry_run: bool = False,
+    runtime: str = "uvx",
+    server_name: str = DEFAULT_SERVER_NAME,
+    config_path: Optional[Path] = None,
+    cwd: Optional[Path] = None,
+    home_dir: Optional[Path] = None,
+    platform: Optional[str] = None,
+    env: Optional[Dict[str, str]] = None,
+    credentials_path: Optional[Path] = None,
+    credential_manager: Optional[CredentialManager] = None,
+    http_post: Callable[
+        [str, Dict[str, Any], Dict[str, str], int], Tuple[int, Dict[str, str], str]
+    ] = _default_http_post,
+    skip_trial: bool = False,
+) -> Dict[str, Any]:
+    spec = resolve_client_config_spec(
+        raw_client,
+        platform=platform,
+        env=env,
+        home_dir=home_dir,
+        cwd=cwd,
+        config_path=config_path,
+    )
+    target_path: Path = spec["configPath"]
+    root_key: str = spec["rootKey"]
+    file_existed = target_path.exists()
+    existing_raw = ""
+    existing_config: Dict[str, Any] = {}
+
+    if file_existed:
+        existing_raw = target_path.read_text(encoding="utf-8")
+        trimmed = existing_raw.strip()
+        if trimmed:
+            try:
+                parsed = json.loads(trimmed)
+            except ValueError as exc:
+                return {
+                    "ok": False,
+                    "error": "INVALID_EXISTING_JSON",
+                    "client": spec["client"],
+                    "displayName": spec["displayName"],
+                    "configPath": str(target_path),
+                    "message": (
+                        f"Existing config file is not valid JSON ({target_path}): {exc}. "
+                        "Refusing to overwrite."
+                    ),
+                }
+            if not isinstance(parsed, dict):
+                return {
+                    "ok": False,
+                    "error": "INVALID_EXISTING_JSON",
+                    "client": spec["client"],
+                    "displayName": spec["displayName"],
+                    "configPath": str(target_path),
+                    "message": (
+                        f"Existing config file must contain a JSON object ({target_path}). "
+                        "Refusing to overwrite."
+                    ),
+                }
+            existing_config = parsed
+
+    existing_section_raw = existing_config.get(root_key)
+    if existing_section_raw is not None and not isinstance(existing_section_raw, dict):
+        return {
+            "ok": False,
+            "error": "INVALID_SERVER_SECTION",
+            "client": spec["client"],
+            "displayName": spec["displayName"],
+            "configPath": str(target_path),
+            "message": (
+                f'Existing "{root_key}" field in {target_path} is not a JSON object. '
+                "Refusing to overwrite."
+            ),
+        }
+
+    existing_section: Dict[str, Any] = dict(existing_section_raw or {})
+    preserved_servers = [k for k in existing_section.keys() if k != server_name]
+    updated_existing = server_name in existing_section
+
+    creds = credential_manager or CredentialManager(
+        env=env,
+        credentials_path=credentials_path,
+        http_post=http_post,
+    )
+    env_key = creds.get_env_api_key()
+    status_before = creds.inspect_status()
+
+    if env_key:
+        auth_info: Dict[str, Any] = {
+            "status": "env_trial_key" if status_before.get("isTrial") else "env_pro_key",
+            "keyMasked": mask_api_key(env_key),
+            "credentialsPath": str(creds.credentials_path),
+            "newlyProvisioned": False,
+            "remaining": status_before.get("remaining"),
+        }
+    elif (
+        status_before.get("configured")
+        and status_before.get("authSource") == "cached_trial_key"
+    ):
+        auth_info = {
+            "status": "cached_trial_key",
+            "keyMasked": status_before.get("keyMasked"),
+            "credentialsPath": str(creds.credentials_path),
+            "newlyProvisioned": False,
+            "remaining": status_before.get("remaining"),
+            "expiresAt": status_before.get("expiresAt"),
+        }
+    elif dry_run or skip_trial:
+        auth_info = {
+            "status": "dry_run_not_provisioned" if dry_run else "auto_provision_on_first_call",
+            "keyMasked": "(will auto-provision 25-call WEBIN_TRIAL key)",
+            "credentialsPath": str(creds.credentials_path),
+            "newlyProvisioned": False,
+            "remaining": DEFAULT_TRIAL_CALLS,
+        }
+    else:
+        prov = creds.resolve_api_key()
+        if prov.get("ok"):
+            auth_info = {
+                "status": prov.get("authSource") or "auto_provisioned_trial_key",
+                "keyMasked": mask_api_key(prov.get("apiKey")),
+                "credentialsPath": str(creds.credentials_path),
+                "newlyProvisioned": bool(prov.get("newlyProvisioned")),
+                "remaining": prov.get("remaining")
+                if prov.get("remaining") is not None
+                else prov.get("callsIncluded", DEFAULT_TRIAL_CALLS),
+                "expiresAt": prov.get("expiresAt"),
+            }
+        else:
+            auth_info = {
+                "status": "provision_warning",
+                "keyMasked": "(auto-provision deferred)",
+                "credentialsPath": str(creds.credentials_path),
+                "newlyProvisioned": False,
+                "warning": prov.get("message")
+                or "Could not pre-provision trial key now; bridge will retry on first call.",
+            }
+
+    server_entry = build_server_entry(
+        client=spec["client"],
+        runtime=runtime,
+        env_key=env_key,
+    )
+
+    merged_section = {**existing_section, server_name: server_entry}
+    merged_config = {**existing_config, root_key: merged_section}
+
+    backup_path: Optional[str] = None
+    if not dry_run:
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        if file_existed:
+            bak = Path(f"{target_path}.bak")
+            bak.write_text(existing_raw, encoding="utf-8")
+            backup_path = str(bak)
+        target_path.write_text(json.dumps(merged_config, indent=2) + "\n", encoding="utf-8")
+    elif file_existed:
+        backup_path = f"{target_path}.bak (would be created)"
+
+    return {
+        "ok": True,
+        "version": BRIDGE_VERSION,
+        "client": spec["client"],
+        "displayName": spec["displayName"],
+        "dryRun": bool(dry_run),
+        "configPath": str(target_path),
+        "fileExisted": file_existed,
+        "backupPath": backup_path,
+        "rootKey": root_key,
+        "serverName": server_name,
+        "serverEntry": server_entry,
+        "mergedConfig": merged_config,
+        "preservedServers": preserved_servers,
+        "updatedExisting": updated_existing,
+        "auth": auth_info,
+        "nextSteps": [
+            spec["restartHint"],
+            'Try asking your AI: "Check Berkshire 13F holdings, stripe.com tech stack, and Busan supply-chain risk."',
+            "Run `uvx webin-mcp --demo` anytime to verify 3 live edge gateways in ~3 seconds.",
+        ],
+        "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
+    }
+
+
+def format_install_report(result: Dict[str, Any]) -> str:
+    if not result.get("ok"):
+        return f"[{BRIDGE_NAME}] Install failed: {result.get('message')}"
+
+    badge = "DRY RUN (no files written)" if result.get("dryRun") else "INSTALLED"
+    entry = result["serverEntry"]
+    args_str = " ".join(entry.get("args") or [])
+    preserved = result.get("preservedServers") or []
+    auth = result["auth"]
+
+    lines = [
+        f"{BRIDGE_NAME} v{BRIDGE_VERSION} — 1-Command IDE Auto-Installer [{badge}]",
+        f"Client        : {result['displayName']} ({result['client']})",
+        f"Config Path   : {result['configPath']}",
+    ]
+    if result.get("backupPath"):
+        lines.append(f"Backup        : {result['backupPath']}")
+    lines.append(
+        f"Server Entry  : {result['rootKey']}.{result['serverName']} -> {entry['command']} {args_str}".rstrip()
+    )
+    lines.append(
+        "Preserved     : "
+        + (
+            f"{len(preserved)} existing server(s) ({', '.join(preserved)})"
+            if preserved
+            else "none (fresh section)"
+        )
+    )
+
+    if auth.get("status") == "provision_warning":
+        lines.append(f"Trial Key     : Warning — {auth.get('warning')}")
+    else:
+        rem = (
+            f" ({auth['remaining']} calls available)"
+            if isinstance(auth.get("remaining"), int)
+            else ""
+        )
+        lines.append(f"API / Trial   : {auth['status']} · {auth['keyMasked']}{rem}")
+        if auth.get("status") in ("auto_provisioned_trial_key", "cached_trial_key"):
+            lines.append(f"Cached At     : {auth['credentialsPath']}")
+
+    lines.append("")
+    lines.append("Merged JSON Preview:" if result.get("dryRun") else "Configured MCP Entry:")
+    preview_obj = (
+        result["mergedConfig"]
+        if result.get("dryRun")
+        else {result["rootKey"]: {result["serverName"]: entry}}
+    )
+    lines.append(json.dumps(preview_obj, indent=2))
+
+    lines.append("")
+    lines.append("Next Steps:")
+    for idx, step in enumerate(result.get("nextSteps") or [], start=1):
+        lines.append(f"  {idx}. {step}")
+
+    lines.append("")
+    lines.append(
+        f"Upgrade to All-Access Pro ($19/mo · {TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} APIs · 10,000 calls/mo):"
+    )
+    lines.append(f"  {result['upgradeUrl']}")
+    return "\n".join(lines)
+
+
+def _format_usd_compact(value: Any) -> Optional[str]:
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    if num <= 0:
+        return None
+    if num >= 1e9:
+        return f"${num / 1e9:.2f}B"
+    if num >= 1e6:
+        return f"${num / 1e6:.1f}M"
+    return f"${int(round(num)):,}"
+
+
+def _unwrap_demo_payload(raw: Any) -> Dict[str, Any]:
+    if isinstance(raw, dict) and isinstance(raw.get("data"), dict):
+        return raw["data"]
+    return raw if isinstance(raw, dict) else {}
+
+
+def _summarize_demo_sec(raw: Any) -> str:
+    data = _unwrap_demo_payload(raw)
+    name = data.get("managerName") or "BERKSHIRE HATHAWAY INC"
+    total = _format_usd_compact(data.get("totalPortfolioValueUsd"))
+    holdings = data.get("holdings") if isinstance(data.get("holdings"), list) else []
+    positions = data.get("totalUniquePositions")
+    if positions is None and holdings:
+        positions = len(holdings)
+    top = None
+    if holdings and isinstance(holdings[0], dict):
+        top = (
+            holdings[0].get("issuer")
+            or holdings[0].get("nameOfIssuer")
+            or holdings[0].get("ticker")
+            or holdings[0].get("name")
+        )
+    parts = [str(name)]
+    if total:
+        parts.append(f"AUM {total}")
+    if positions is not None:
+        parts.append(f"{positions} positions")
+    if top:
+        parts.append(f"top: {top}")
+    if data.get("reportDate"):
+        parts.append(f"as of {data['reportDate']}")
+    return " · ".join(parts)
+
+
+def _summarize_demo_asm(raw: Any) -> str:
+    data = _unwrap_demo_payload(raw)
+    domain = data.get("domain") or "stripe.com"
+    techs = data.get("technologies") if isinstance(data.get("technologies"), list) else []
+    count = data.get("techCount") if data.get("techCount") is not None else len(techs)
+    names = []
+    for item in techs[:4]:
+        if isinstance(item, str) and item:
+            names.append(item)
+        elif isinstance(item, dict) and item.get("name"):
+            names.append(str(item["name"]))
+    parts = [str(domain), f"{count} technologies detected"]
+    if names:
+        parts.append(f"[{', '.join(names)}]")
+    return " · ".join(parts)
+
+
+def _summarize_demo_georisk(raw: Any) -> str:
+    data = _unwrap_demo_payload(raw)
+    loc_obj = data.get("location") if isinstance(data.get("location"), dict) else {}
+    loc_name = loc_obj.get("name") or "Busan"
+    cc = loc_obj.get("countryCode")
+    loc_label = f"{loc_name}, {cc}" if cc else str(loc_name)
+    tier = data.get("disruptionTier") or "UNKNOWN"
+    score = data.get("disruptionScore")
+    score_label = f"{score}/100" if score is not None else "n/a"
+    return f"{loc_label} · risk tier {tier} ({score_label}) across 6 live hazard/weather feeds"
+
+
+DEMO_SPECS: List[Dict[str, Any]] = [
+    {
+        "id": "sec",
+        "label": "SEC EDGAR 13F Holdings",
+        "gatewayKey": "sec",
+        "paidPath": "/v1/sec/13f-holdings",
+        "paidBody": {"manager": "berkshire", "limit": 3},
+        "previewPath": "/v1/preview/sec/13f-holdings?manager=berkshire&limit=3",
+        "summarize": _summarize_demo_sec,
+    },
+    {
+        "id": "asm",
+        "label": "Web ASM Tech Stack",
+        "gatewayKey": "asm",
+        "paidPath": "/v1/asm/tech-stack",
+        "paidBody": {"domain": "stripe.com"},
+        "previewPath": "/v1/preview/asm/tech-stack?domain=stripe.com",
+        "summarize": _summarize_demo_asm,
+    },
+    {
+        "id": "georisk",
+        "label": "GeoRisk Supply Chain",
+        "gatewayKey": "georisk",
+        "paidPath": "/v1/geo/supply-chain-risk",
+        "paidBody": {"city": "Busan"},
+        "previewPath": "/v1/preview/geo/supply-chain-risk?city=Busan",
+        "summarize": _summarize_demo_georisk,
+    },
+]
+
+
+def _run_single_demo_call(
+    spec: Dict[str, Any],
+    *,
+    auth_ctx: Optional[Dict[str, Any]],
+    creds: CredentialManager,
+    http_post: Callable[
+        [str, Dict[str, Any], Dict[str, str], int], Tuple[int, Dict[str, str], str]
+    ],
+    http_get: Callable[[str, Dict[str, str], int], Tuple[int, Dict[str, str], str]],
+    timeout: int,
+    now_fn: Callable[[], float],
+    preview_only: bool,
+) -> Dict[str, Any]:
+    gateway = GATEWAYS[spec["gatewayKey"]]
+    started = now_fn()
+
+    def try_preview(fallback_reason: Optional[str] = None) -> Dict[str, Any]:
+        preview_url = f"{gateway['baseUrl']}{spec['previewPath']}"
+        status, _headers, raw_text = http_get(
+            preview_url,
+            {"Accept": "application/json", "User-Agent": USER_AGENT},
+            timeout,
+        )
+        try:
+            parsed: Any = json.loads(raw_text) if raw_text else {}
+        except ValueError:
+            parsed = {"rawText": raw_text}
+        ok = 200 <= status < 300
+        latency_ms = max(0, int((now_fn() - started) * 1000))
+        return {
+            "id": spec["id"],
+            "label": spec["label"],
+            "gateway": gateway["id"],
+            "ok": ok,
+            "httpStatus": status,
+            "mode": "preview",
+            "fallbackReason": fallback_reason,
+            "latencyMs": latency_ms,
+            "summary": (
+                spec["summarize"](parsed)
+                if ok
+                else f"HTTP {status}: {(parsed.get('message') if isinstance(parsed, dict) else None) or raw_text[:120]}"
+            ),
+        }
+
+    try:
+        if preview_only or not auth_ctx or not auth_ctx.get("ok"):
+            return try_preview(
+                "preview_flag"
+                if preview_only
+                else str((auth_ctx or {}).get("code") or "no_trial_key")
+            )
+
+        paid_url = f"{gateway['baseUrl']}{spec['paidPath']}"
+        status, resp_headers, raw_text = http_post(
+            paid_url,
+            spec["paidBody"],
+            {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-Webin-Api-Key": auth_ctx["apiKey"],
+                "User-Agent": USER_AGENT,
+            },
+            timeout,
+        )
+        if status in (402, 429):
+            creds.record_call_outcome(
+                auth_ctx, status=status, header_remaining=0, exhausted=True
+            )
+            return try_preview(f"http_{status}")
+
+        try:
+            parsed = json.loads(raw_text) if raw_text else {}
+        except ValueError:
+            parsed = {"rawText": raw_text}
+        ok = 200 <= status < 300
+        latency_ms = max(0, int((now_fn() - started) * 1000))
+        header_remaining = extract_trial_remaining(
+            resp_headers, parsed if isinstance(parsed, dict) else None
+        )
+        remaining = (
+            creds.record_call_outcome(
+                auth_ctx,
+                status=status,
+                header_remaining=header_remaining,
+                exhausted=(header_remaining == 0),
+            )
+            if ok
+            else None
+        )
+        return {
+            "id": spec["id"],
+            "label": spec["label"],
+            "gateway": gateway["id"],
+            "ok": ok,
+            "httpStatus": status,
+            "mode": "trial" if auth_ctx.get("isTrial") else "pro",
+            "remaining": remaining,
+            "latencyMs": latency_ms,
+            "summary": (
+                spec["summarize"](parsed)
+                if ok
+                else f"HTTP {status}: {(parsed.get('message') if isinstance(parsed, dict) else None) or raw_text[:120]}"
+            ),
+        }
+    except Exception as exc:
+        return {
+            "id": spec["id"],
+            "label": spec["label"],
+            "gateway": gateway["id"],
+            "ok": False,
+            "httpStatus": 0,
+            "mode": "preview" if preview_only else "error",
+            "latencyMs": max(0, int((now_fn() - started) * 1000)),
+            "summary": f"Network error: {exc}",
+        }
+
+
+def run_live_demo(
+    *,
+    env: Optional[Dict[str, str]] = None,
+    credentials_path: Optional[Path] = None,
+    credential_manager: Optional[CredentialManager] = None,
+    http_post: Callable[
+        [str, Dict[str, Any], Dict[str, str], int], Tuple[int, Dict[str, str], str]
+    ] = _default_http_post,
+    http_get: Callable[[str, Dict[str, str], int], Tuple[int, Dict[str, str], str]] = _default_http_get,
+    preview_only: bool = False,
+    timeout: int = 20,
+    now_fn: Callable[[], float] = time.time,
+) -> Dict[str, Any]:
+    started = now_fn()
+    creds = credential_manager or CredentialManager(
+        env=env,
+        credentials_path=credentials_path,
+        http_post=http_post,
+        now_fn=now_fn,
+    )
+    auth_ctx: Optional[Dict[str, Any]] = None
+    if not preview_only:
+        auth_ctx = creds.resolve_api_key()
+
+    with ThreadPoolExecutor(max_workers=len(DEMO_SPECS)) as pool:
+        futures = [
+            pool.submit(
+                _run_single_demo_call,
+                spec,
+                auth_ctx=auth_ctx,
+                creds=creds,
+                http_post=http_post,
+                http_get=http_get,
+                timeout=timeout,
+                now_fn=now_fn,
+                preview_only=preview_only,
+            )
+            for spec in DEMO_SPECS
+        ]
+        calls = [f.result() for f in futures]
+
+    total_latency_ms = max(0, int((now_fn() - started) * 1000))
+    passed_count = sum(1 for c in calls if c.get("ok"))
+    status_after = creds.inspect_status()
+
+    return {
+        "ok": passed_count == len(calls),
+        "version": BRIDGE_VERSION,
+        "passedCount": passed_count,
+        "totalCalls": len(calls),
+        "totalLatencyMs": total_latency_ms,
+        "auth": {
+            "mode": (
+                "free_preview"
+                if preview_only
+                else (
+                    auth_ctx.get("authSource")
+                    if auth_ctx and auth_ctx.get("ok")
+                    else "free_preview_fallback"
+                )
+            ),
+            "keyMasked": (
+                mask_api_key(auth_ctx.get("apiKey"))
+                if auth_ctx and auth_ctx.get("ok")
+                else "(preview endpoint)"
+            ),
+            "remaining": (
+                status_after.get("remaining")
+                if auth_ctx and auth_ctx.get("ok") and auth_ctx.get("isTrial")
+                else None
+            ),
+            "fallbackReason": (
+                auth_ctx.get("code")
+                if (not preview_only and auth_ctx and not auth_ctx.get("ok"))
+                else None
+            ),
+        },
+        "calls": calls,
+        "installHint": "uvx webin-mcp --install claude   # or: cursor | windsurf | vscode",
+        "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
+    }
+
+
+def format_demo_report(result: Dict[str, Any]) -> str:
+    auth = result["auth"]
+    rem = (
+        f" · {auth['remaining']} trial calls remaining"
+        if isinstance(auth.get("remaining"), int)
+        else ""
+    )
+    lines = [
+        f"{BRIDGE_NAME} v{BRIDGE_VERSION} — Live 3-Gateway Edge Demo "
+        f"({result['passedCount']}/{result['totalCalls']} passed in {result['totalLatencyMs']}ms)",
+        f"Auth : {auth['mode']} · {auth['keyMasked']}{rem}",
+        "",
+    ]
+    for idx, call in enumerate(result["calls"], start=1):
+        icon = "PASS" if call.get("ok") else "FAIL"
+        mode_tag = str(call.get("mode") or "").upper()
+        lines.append(
+            f"  {idx}. [{icon}] {call['label']} ({call['gateway']} · {mode_tag} · {call['latencyMs']}ms)"
+        )
+        lines.append(f"     {call['summary']}")
+
+    lines.extend(
+        [
+            "",
+            "Install into your AI IDE in 1 command:",
+            f"  {result['installHint']}",
+            f"Unlock all {TOTAL_GATEWAYS} gateways ({TOTAL_PAID_APIS} APIs · 10,000 calls/mo) — Polar $19/mo Pro:",
+            f"  {result['upgradeUrl']}",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _get_flag_value(args: List[str], flag: str) -> Optional[str]:
+    if flag in args:
+        idx = args.index(flag)
+        if idx + 1 < len(args) and not args[idx + 1].startswith("-"):
+            return args[idx + 1]
+        return ""
+    prefix = f"{flag}="
+    for arg in args:
+        if arg.startswith(prefix):
+            return arg[len(prefix) :]
+    return None
+
+
+def _has_flag(args: List[str], flag: str) -> bool:
+    return flag in args or any(a.startswith(f"{flag}=") for a in args)
+
+
 def _configure_utf8_stdio() -> None:
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -1886,14 +2630,60 @@ def main(argv: Optional[List[str]] = None) -> int:
             f"{BRIDGE_NAME} v{BRIDGE_VERSION} (Python) — Webin Studio Unified All-Access MCP Bridge\n"
             f"Aggregates {TOTAL_GATEWAYS} live Cloudflare Workers gateways ({TOTAL_PAID_APIS} paid APIs) into 1 MCP server.\n\n"
             "USAGE:\n"
-            "  webin-mcp                     Start MCP stdio JSON-RPC 2.0 server\n"
-            "  webin-mcp --list-tools        List all 13 flagship composite MCP tools\n"
-            "  webin-mcp --status            Inspect active key, cached trial quota & upgrade links\n"
-            "  webin-mcp --provision-trial   Mint & cache a free 25-call cross-gateway trial key\n\n"
+            "  webin-mcp                               Start MCP stdio JSON-RPC 2.0 server\n"
+            f"  webin-mcp --install <client>            1-command IDE auto-installer ({' | '.join(SUPPORTED_CLIENTS)})\n"
+            "            [--dry-run]                   Preview merged JSON without writing files\n"
+            "            [--runtime uvx|npx|python]    Launcher command (default: uvx)\n"
+            "            [--config-path <path>]        Override target config path\n"
+            "            [--skip-trial]                Skip pre-provisioning trial key\n"
+            "            [--json]                      Output machine-readable JSON\n"
+            "  webin-mcp --demo [--preview] [--json]   Run 3 parallel live calls (SEC, Web ASM, GeoRisk) in ~3s\n"
+            "  webin-mcp --list-tools                  List all 13 flagship composite MCP tools\n"
+            "  webin-mcp --status                      Inspect active key, cached trial quota & upgrade links\n"
+            "  webin-mcp --provision-trial             Mint & cache a free 25-call cross-gateway trial key\n\n"
             f"Polar.sh $19/mo All-Access Pro Key (12 gateways · 112 APIs · 10,000 calls/mo):\n"
             f"  {UPGRADE_LINKS['polarAllAccess19']}\n"
         )
         return 0
+
+    if _has_flag(args, "--install"):
+        raw_client = _get_flag_value(args, "--install")
+        if not raw_client or not normalize_client(raw_client):
+            print(
+                f"[{BRIDGE_NAME}] Usage: webin-mcp --install <{'|'.join(SUPPORTED_CLIENTS)}> [--dry-run] [--runtime uvx|npx|python]",
+                file=sys.stderr,
+            )
+            return 1
+        dry_run = "--dry-run" in args
+        skip_trial = "--skip-trial" in args
+        as_json = "--json" in args
+        runtime = _get_flag_value(args, "--runtime") or "uvx"
+        cfg_override = _get_flag_value(args, "--config-path")
+
+        res = install_client_config(
+            raw_client,
+            dry_run=dry_run,
+            runtime=runtime,
+            config_path=Path(cfg_override) if cfg_override else None,
+            skip_trial=skip_trial,
+        )
+        if as_json:
+            print(json.dumps(res, indent=2))
+        elif not res.get("ok"):
+            print(format_install_report(res), file=sys.stderr)
+        else:
+            print(format_install_report(res))
+        return 0 if res.get("ok") else 1
+
+    if "--demo" in args:
+        preview_only = "--preview" in args
+        as_json = "--json" in args
+        res = run_live_demo(preview_only=preview_only)
+        if as_json:
+            print(json.dumps(res, indent=2))
+        else:
+            print(format_demo_report(res))
+        return 0 if res.get("ok") else 1
 
     if "--list-tools" in args:
         for tool in get_mcp_tools_list():

@@ -1,67 +1,90 @@
-# `webin-mcp` — Unified All-Access MCP Bridge (12 Gateways · 112 Paid APIs)
+# `webin-mcp` v1.1.0 — Unified All-Access MCP Bridge (12 Gateways · 112 Paid APIs)
 
-> **1 command. Zero signup. Zero dependencies.** Connect **Claude Desktop, Claude Code, Cursor, Windsurf, Cline, or VS Code Copilot** to **all 12 live Webin Studio Cloudflare Workers edge gateways (`112` paid commercial APIs)** with automatic **25-call cross-gateway free trial key** provisioning (`WEBIN_TRIAL_...`).
+> **1 command. Zero signup. Zero dependencies.** Connect **Claude Desktop, Claude Code, Cursor, Windsurf, Cline, or VS Code Copilot** to **all 12 live Webin Studio Cloudflare Workers edge gateways (`112` paid commercial APIs)** with **1-command IDE auto-install**, **3-second live `--demo` mode**, and automatic **25-call cross-gateway free trial key** provisioning (`WEBIN_TRIAL_...`).
+
+---
+
+## 1-Command IDE Auto-Installer (New in `v1.1.0`)
+
+Automatically merges `"webin-studio": { "command": "uvx", "args": ["webin-mcp"] }` into your IDE config (preserving all existing MCP servers, creating a `.bak` backup before editing, and pre-provisioning your free 25-call `WEBIN_TRIAL_...` key):
+
+```bash
+# Claude Desktop (macOS / Windows / Linux)
+uvx webin-mcp --install claude
+
+# Cursor (~/.cursor/mcp.json)
+uvx webin-mcp --install cursor
+
+# Windsurf (~/.codeium/windsurf/mcp_config.json)
+uvx webin-mcp --install windsurf
+
+# VS Code (.vscode/mcp.json)
+uvx webin-mcp --install vscode
+
+# Preview merged JSON safely without writing any files
+uvx webin-mcp --install claude --dry-run
+```
+
+### Instant 3-Second Live Edge Demo (`--demo`)
+
+Verify real live data across **3 distinct Cloudflare Workers gateways** (`SEC EDGAR 13F`, `Web ASM Tech Stack`, `GeoRisk Supply Chain`) right in your terminal:
+
+```bash
+uvx webin-mcp --demo
+```
 
 ---
 
 ## Why `webin-mcp`?
 
-Instead of manually pasting 12 separate MCP URLs and juggling API keys, `webin-mcp` runs a clean, zero-external-dependency **MCP stdio JSON-RPC 2.0 server** (available in **Node.js 20+** and **Python 3.9+**) that:
+Instead of manually pasting 12 separate MCP URLs and juggling API keys, `webin-mcp` runs a clean, zero-external-dependency **MCP stdio JSON-RPC 2.0 server** (available on **PyPI** for Python 3.9+ and in **Node.js 20+**) that:
 
-1. **Zero-Friction Auto-Trial Engine:** Checks `WEBIN_API_KEY` → checks `~/.webin-mcp/credentials.json` → automatically calls `POST https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key` on first tool call to mint and cache a real **25-call free cross-gateway trial key** (`WEBIN_TRIAL_...`).
+1. **Zero-Friction Auto-Trial Engine:** Checks `WEBIN_API_KEY` → checks `~/.webin-mcp/credentials.json` → automatically calls `POST https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key` to mint and cache a real **25-call free cross-gateway trial key** (`WEBIN_TRIAL_...`).
 2. **13 Read-Only Flagship Composite Tools:** Covers every vertical gateway with rich JSON schemas, smart mode routing, and MCP `readOnlyHint: true` annotations.
 3. **Built-In Seamless Upgrade Path:** When your free trial reaches `<= 5` calls remaining (or hits `HTTP 402` / `429`), tool responses automatically surface the instant upgrade link for the [**Polar.sh `$19/mo` All-Access Pro Key**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) (**all 12 gateways · 112 APIs · 10,000 calls/mo · instant automated key delivery**), plus RapidAPI Hub, MCPize, and Base Mainnet USDC x402.
 
 ---
 
-## 1-Command Installation
+## Manual / CLI Configuration
 
 ### Claude Code CLI
 
 ```bash
-# Node.js (zero dependencies, Node 20+)
-claude mcp add webin-mcp -- node /path/to/webin-mcp-starter-kits/webin-mcp-bridge/bin/webin-mcp.mjs
+# PyPI via uvx (recommended, zero dependencies, Python 3.9+)
+claude mcp add webin-studio -- uvx webin-mcp
 
-# Or after npm publish (`npx`):
-claude mcp add webin-mcp -- npx -y webin-mcp
-
-# Or Python (`uvx` / `pip`, zero dependencies, Python 3.9+):
-claude mcp add webin-mcp -- uvx --from ./webin-mcp-bridge webin-mcp
+# Or local Node.js (zero dependencies, Node 20+)
+claude mcp add webin-studio -- node /path/to/webin-mcp-starter-kits/webin-mcp-bridge/bin/webin-mcp.mjs
 ```
 
 ### Claude Desktop / Cursor / Windsurf / Cline (`mcpServers` JSON)
 
-**Node.js (`npx`):**
 ```json
 {
   "mcpServers": {
-    "webin-mcp": {
-      "command": "npx",
-      "args": ["-y", "webin-mcp"],
-      "env": {
-        "WEBIN_API_KEY": ""
-      }
-    }
-  }
-}
-```
-
-**Python (`uvx`):**
-```json
-{
-  "mcpServers": {
-    "webin-mcp": {
+    "webin-studio": {
       "command": "uvx",
-      "args": ["webin-mcp"],
-      "env": {
-        "WEBIN_API_KEY": ""
-      }
+      "args": ["webin-mcp"]
     }
   }
 }
 ```
 
-> Leave `WEBIN_API_KEY` blank to auto-provision a free 25-call trial key in `~/.webin-mcp/credentials.json` on your first tool call. When ready for production (`10,000 calls/mo` across all 12 gateways / 112 APIs), grab an instant key via [**Polar.sh `$19/mo` All-Access Pro**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) and paste it into `WEBIN_API_KEY`.
+### VS Code (`.vscode/mcp.json`)
+
+```json
+{
+  "servers": {
+    "webin-studio": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["webin-mcp"]
+    }
+  }
+}
+```
+
+> Leave `WEBIN_API_KEY` unset to auto-provision a free 25-call trial key in `~/.webin-mcp/credentials.json` on your first call. When ready for production (`10,000 calls/mo` across all 12 gateways / 112 APIs), grab an instant key via [**Polar.sh `$19/mo` All-Access Pro**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) and set `WEBIN_API_KEY` in your MCP `env`.
 
 ---
 
@@ -88,10 +111,13 @@ claude mcp add webin-mcp -- uvx --from ./webin-mcp-bridge webin-mcp
 ## CLI Utilities & Verification Tests
 
 ```bash
-# Inspect tools & status
+# Auto-install, demo, inspect tools & status
+uvx webin-mcp --install claude --dry-run
+uvx webin-mcp --demo
+node webin-mcp-bridge/bin/webin-mcp.mjs --install cursor --dry-run
+node webin-mcp-bridge/bin/webin-mcp.mjs --demo
 node webin-mcp-bridge/bin/webin-mcp.mjs --list-tools
-node webin-mcp-bridge/bin/webin-mcp.mjs --status
-python webin-mcp-bridge/webin_mcp_bridge.py --list-tools
+python webin-mcp-bridge/webin_mcp_bridge.py --version
 
 # Run Node.js unit tests & live E2E tests
 node --test webin-mcp-bridge/test/bridge.test.mjs

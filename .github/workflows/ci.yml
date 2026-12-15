@@ -156,9 +156,13 @@ jobs:
           python -m py_compile webin-mcp-bridge/webin_mcp_bridge.py webin-mcp-bridge/test_webin_mcp_bridge.py
           node --test webin-mcp-bridge/test/bridge.test.mjs
           node webin-mcp-bridge/bin/webin-mcp.mjs --version
+          node webin-mcp-bridge/bin/webin-mcp.mjs --install claude --dry-run
+          node webin-mcp-bridge/bin/webin-mcp.mjs --demo --preview
           node webin-mcp-bridge/bin/webin-mcp.mjs --list-tools
           node webin-mcp-bridge/bin/webin-mcp.mjs --status
           python webin-mcp-bridge/webin_mcp_bridge.py --version
+          python webin-mcp-bridge/webin_mcp_bridge.py --install cursor --dry-run
+          python webin-mcp-bridge/webin_mcp_bridge.py --demo --preview
           python webin-mcp-bridge/webin_mcp_bridge.py --list-tools
           WEBIN_CREDENTIALS_PATH=/tmp/webin-ci-credentials.json node --test webin-mcp-bridge/test/live_e2e.test.mjs
           WEBIN_CREDENTIALS_PATH=/tmp/webin-ci-credentials.json WEBIN_RUN_LIVE_E2E=1 python -m unittest discover -s webin-mcp-bridge -v
