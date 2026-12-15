@@ -111,3 +111,5 @@ WEBIN_RUN_LIVE_E2E=1 python -m unittest discover -s webin-mcp-bridge -v
 - **MCPize Managed MCP Storefronts:** https://mcpize.com/mcp/webin-intelligence-security-suite
 - **Base Mainnet USDC x402 (`eip155:8453`):** https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/.well-known/x402.json
 - **Publisher:** Webin Studio (`웹인스튜디오`, Business Reg. `145-65-00656`) · `support@webinstudio.co.kr`
+
+<!-- mcp-name: io.github.webinstudio-plugins/webin-all-access-mcp -->

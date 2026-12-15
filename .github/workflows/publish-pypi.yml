@@ -1,0 +1,38 @@
+name: Publish webin-mcp to PyPI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish-pypi:
+    name: Build & Publish webin-mcp (PyPI Trusted Publisher)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Python bridge unit tests
+        run: python -m unittest discover -s webin-mcp-bridge -v
+
+      - name: Install build & twine
+        run: python -m pip install --upgrade pip build twine
+
+      - name: Build sdist & wheel for webin-mcp
+        run: |
+          cd webin-mcp-bridge
+          python -m build --outdir ../dist
+          twine check ../dist/*
+
+      - name: Publish to PyPI via OIDC Trusted Publisher
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
