@@ -1,6 +1,9 @@
 name: Publish webin-mcp to PyPI
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:

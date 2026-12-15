@@ -1,5 +1,5 @@
 /**
- * Webin Studio Unified MCP Stdio JSON-RPC 2.0 Server (v1.3.0)
+ * Webin Studio Unified MCP Stdio JSON-RPC 2.0 Server (v1.3.1)
  *
  * Aggregates flagship commercial endpoints across all 13 live Cloudflare Workers
  * gateways (118 paid APIs) + 2 one-call multi-gateway composite workflow tools
@@ -11,12 +11,14 @@ import {
   BRIDGE_VERSION,
   GATEWAYS,
   MCP_PROTOCOL_VERSION,
+  SUPPORTED_SUITES,
   TOOL_SPEC_MAP,
   TOTAL_GATEWAYS,
   TOTAL_PAID_APIS,
   UPGRADE_LINKS,
   USER_AGENT,
   getMcpToolsList,
+  normalizeSuite,
 } from "./catalog.mjs";
 import {
   buildUpgradePayload,
@@ -164,7 +166,15 @@ export class WebinMcpBridgeServer {
     fetchImpl = fetch,
     timeoutMs = 30_000,
     now = () => Date.now(),
+    suite = "all",
   } = {}) {
+    const normSuite = normalizeSuite(suite);
+    if (!normSuite) {
+      throw new Error(
+        `Unsupported suite "${suite}". Supported suites: ${SUPPORTED_SUITES.join(", ")}.`
+      );
+    }
+    this.suite = normSuite;
     this.env = env;
     this.fetchImpl = fetchImpl;
     this.timeoutMs = timeoutMs;
@@ -1342,14 +1352,16 @@ export class WebinMcpBridgeServer {
 
   executeAccountStatus() {
     const status = this.credentials.inspectStatus();
+    const exposedTools = getMcpToolsList(this.suite);
     const result = {
       ok: true,
       bridge: {
         name: BRIDGE_NAME,
         version: BRIDGE_VERSION,
+        suite: this.suite,
         totalGateways: TOTAL_GATEWAYS,
         totalPaidApis: TOTAL_PAID_APIS,
-        toolsExposed: TOOL_SPEC_MAP.size,
+        toolsExposed: exposedTools.length,
       },
       auth: status,
       gateways: Object.values(GATEWAYS).map((g) => ({
@@ -1442,7 +1454,7 @@ export class WebinMcpBridgeServer {
         jsonrpc: "2.0",
         id: id ?? null,
         result: {
-          tools: getMcpToolsList(),
+          tools: getMcpToolsList(this.suite),
         },
       };
     }

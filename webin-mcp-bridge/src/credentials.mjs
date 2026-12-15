@@ -14,6 +14,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  BRIDGE_VERSION,
+  KEY_VALIDATE_URL,
+  TOTAL_GATEWAYS,
+  TOTAL_PAID_APIS,
   TRIAL_PROVISION_URL,
   UPGRADE_LINKS,
   USER_AGENT,
@@ -23,6 +27,14 @@ export const TRIAL_KEY_PREFIX = "WEBIN_TRIAL_";
 export const DEFAULT_TRIAL_CALLS = 25;
 const TRIAL_KEY_RE = /^WEBIN_TRIAL_(\d{10,13})_[0-9a-f]{8}_[0-9a-f]{16}$/;
 
+export function cleanApiKey(rawKey) {
+  let s = String(rawKey || "").trim();
+  while (s.length >= 2 && s[0] === s[s.length - 1] && ['"', "'", "`"].includes(s[0])) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
+}
+
 export function getDefaultCredentialsPath(env = process.env) {
   if (env && typeof env.WEBIN_CREDENTIALS_PATH === "string" && env.WEBIN_CREDENTIALS_PATH.trim()) {
     return env.WEBIN_CREDENTIALS_PATH.trim();
@@ -31,7 +43,7 @@ export function getDefaultCredentialsPath(env = process.env) {
 }
 
 export function isTrialKey(apiKey) {
-  return typeof apiKey === "string" && apiKey.trim().startsWith(TRIAL_KEY_PREFIX);
+  return typeof apiKey === "string" && cleanApiKey(apiKey).startsWith(TRIAL_KEY_PREFIX);
 }
 
 export function maskApiKey(apiKey) {
@@ -56,11 +68,26 @@ export function parseTrialExpiryMs(apiKey, fallbackExpiresAt = null) {
   return null;
 }
 
+function classifySavedRecord(record) {
+  const apiKey = cleanApiKey(record?.apiKey);
+  const trial = isTrialKey(apiKey);
+  const savedSource = String(record?.authSource || "").trim();
+  if (savedSource === "saved_pro_key" || (apiKey && !trial)) {
+    return { apiKey, authSource: "saved_pro_key", isTrial: false };
+  }
+  return { apiKey, authSource: "cached_trial_key", isTrial: true };
+}
+
 export function isCachedCredentialUsable(record, nowMs = Date.now()) {
   if (!record || typeof record !== "object") return false;
-  const apiKey = String(record.apiKey || "").trim();
+  const { apiKey, authSource, isTrial } = classifySavedRecord(record);
   if (!apiKey) return false;
   if (record.exhausted === true) return false;
+  if (authSource === "saved_pro_key" && !isTrial) {
+    const expMs = parseTrialExpiryMs("", record.expiresAt);
+    if (expMs !== null && expMs <= nowMs + 30_000) return false;
+    return true;
+  }
   const expMs = parseTrialExpiryMs(apiKey, record.expiresAt);
   // Treat keys expiring within 30 seconds as expired
   if (expMs !== null && expMs <= nowMs + 30_000) return false;
@@ -95,6 +122,7 @@ export class CredentialManager {
     env = process.env,
     credentialsPath = null,
     trialProvisionUrl = TRIAL_PROVISION_URL,
+    keyValidateUrl = KEY_VALIDATE_URL,
     fetchImpl = fetch,
     now = () => Date.now(),
     sourceTag = "webin-mcp-bridge-node",
@@ -102,6 +130,7 @@ export class CredentialManager {
     this.env = env;
     this.credentialsPath = credentialsPath || getDefaultCredentialsPath(env);
     this.trialProvisionUrl = trialProvisionUrl;
+    this.keyValidateUrl = keyValidateUrl;
     this.fetchImpl = fetchImpl;
     this.now = now;
     this.sourceTag = sourceTag;
@@ -109,8 +138,100 @@ export class CredentialManager {
   }
 
   getEnvApiKey() {
-    const raw = this.env?.WEBIN_API_KEY;
-    return typeof raw === "string" && raw.trim() ? raw.trim() : "";
+    return cleanApiKey(this.env?.WEBIN_API_KEY);
+  }
+
+  async setApiKey(rawKey) {
+    const cleaned = cleanApiKey(rawKey);
+    if (!cleaned) {
+      return {
+        ok: false,
+        status: 0,
+        error: "EMPTY_API_KEY",
+        message: "API key cannot be empty. Usage: webin-mcp --set-key <WEBIN_API_KEY>",
+        validatedEndpoint: this.keyValidateUrl,
+        upgradeUrl: UPGRADE_LINKS.polarAllAccess19,
+      };
+    }
+
+    let response;
+    let rawText = "";
+    let body = {};
+    try {
+      response = await this.fetchImpl(this.keyValidateUrl, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "X-Webin-Api-Key": cleaned,
+          "User-Agent": USER_AGENT,
+        },
+        signal: AbortSignal.timeout(20_000),
+      });
+      rawText = await response.text();
+      try {
+        body = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        body = { rawText };
+      }
+    } catch (err) {
+      return {
+        ok: false,
+        status: 0,
+        error: "KEY_VALIDATION_NETWORK_ERROR",
+        message: `Failed to reach validation endpoint (${this.keyValidateUrl}): ${err?.message || String(err)}`,
+        validatedEndpoint: this.keyValidateUrl,
+        upgradeUrl: UPGRADE_LINKS.polarAllAccess19,
+      };
+    }
+
+    if (!response.ok) {
+      const detail = body?.message || body?.error || body?.detail || rawText.slice(0, 200);
+      return {
+        ok: false,
+        status: response.status,
+        error: [401, 402, 403].includes(response.status) ? "INVALID_API_KEY" : `HTTP_${response.status}`,
+        message: `API key validation failed (HTTP ${response.status})${detail ? `: ${detail}` : ""}`,
+        validatedEndpoint: this.keyValidateUrl,
+        upgradeUrl: UPGRADE_LINKS.polarAllAccess19,
+      };
+    }
+
+    const nowIso = new Date(this.now()).toISOString();
+    const trial = isTrialKey(cleaned);
+    const authSource = trial ? "cached_trial_key" : "saved_pro_key";
+    const authMode =
+      response.headers?.get?.("x-webin-auth-mode") || (trial ? "free-trial" : "polar-api-key");
+
+    const record = {
+      apiKey: cleaned,
+      authSource,
+      savedAt: nowIso,
+      validatedAt: nowIso,
+      validatedEndpoint: this.keyValidateUrl,
+      authMode,
+      exhausted: false,
+      worksAcrossAllGateways: TOTAL_GATEWAYS,
+      paidEndpointsUnlocked: TOTAL_PAID_APIS,
+      upgradeUrl: UPGRADE_LINKS.polarAllAccess19,
+    };
+
+    writeCredentialsFile(this.credentialsPath, record);
+    this.memoryState = null;
+
+    return {
+      ok: true,
+      version: BRIDGE_VERSION,
+      httpStatus: response.status,
+      keyMasked: maskApiKey(cleaned),
+      authSource,
+      authMode,
+      isTrial: trial,
+      savedAt: nowIso,
+      credentialsPath: this.credentialsPath,
+      validatedEndpoint: this.keyValidateUrl,
+      worksAcrossAllGateways: TOTAL_GATEWAYS,
+      paidEndpointsUnlocked: TOTAL_PAID_APIS,
+    };
   }
 
   /**
@@ -136,14 +257,31 @@ export class CredentialManager {
     }
 
     const cached = readCredentialsFile(this.credentialsPath);
-    if (cached && cached.apiKey) {
-      const expMs = parseTrialExpiryMs(cached.apiKey, cached.expiresAt);
+    if (cached && cleanApiKey(cached.apiKey)) {
+      const { apiKey, authSource, isTrial } = classifySavedRecord(cached);
+      if (authSource === "saved_pro_key" && !isTrial) {
+        return {
+          configured: !cached.exhausted,
+          authSource: "saved_pro_key",
+          isTrial: false,
+          keyMasked: maskApiKey(apiKey),
+          credentialsPath: this.credentialsPath,
+          callsIncluded: null,
+          callsUsed: null,
+          remaining: null,
+          exhausted: Boolean(cached.exhausted),
+          savedAt: cached.savedAt || null,
+          expiresAt: null,
+          expired: false,
+        };
+      }
+      const expMs = parseTrialExpiryMs(apiKey, cached.expiresAt);
       const expired = expMs !== null ? expMs <= this.now() : false;
       return {
         configured: !expired && !cached.exhausted,
         authSource: "cached_trial_key",
-        isTrial: isTrialKey(cached.apiKey),
-        keyMasked: maskApiKey(cached.apiKey),
+        isTrial: true,
+        keyMasked: maskApiKey(apiKey),
         credentialsPath: this.credentialsPath,
         callsIncluded: cached.callsIncluded ?? DEFAULT_TRIAL_CALLS,
         callsUsed: cached.callsUsed ?? 0,
@@ -189,11 +327,25 @@ export class CredentialManager {
     if (!forceProvision) {
       const cached = readCredentialsFile(this.credentialsPath);
       if (isCachedCredentialUsable(cached, this.now())) {
+        const { apiKey, authSource, isTrial } = classifySavedRecord(cached);
+        if (authSource === "saved_pro_key" && !isTrial) {
+          return {
+            ok: true,
+            apiKey,
+            authSource: "saved_pro_key",
+            isTrial: false,
+            newlyProvisioned: false,
+            remaining: null,
+            callsIncluded: null,
+            expiresAt: null,
+            savedAt: cached.savedAt || null,
+          };
+        }
         return {
           ok: true,
-          apiKey: cached.apiKey.trim(),
+          apiKey,
           authSource: "cached_trial_key",
-          isTrial: isTrialKey(cached.apiKey),
+          isTrial: true,
           newlyProvisioned: false,
           remaining:
             typeof cached.remaining === "number" ? cached.remaining : DEFAULT_TRIAL_CALLS,
