@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * webin-mcp CLI v1.2.0 — Unified All-Access MCP Stdio Bridge for Webin Studio
- * (13 Live Cloudflare Workers Edge Gateways · 118 Paid Commercial APIs)
+ * webin-mcp CLI v1.3.0 — Unified All-Access MCP Stdio Bridge for Webin Studio
+ * (13 Live Cloudflare Workers Edge Gateways · 118 Paid Commercial APIs · 16 MCP Tools)
  *
  * Usage:
  *   webin-mcp                              # Run MCP stdio JSON-RPC 2.0 server
  *   webin-mcp --install claude             # Auto-configure Claude Desktop (+ cursor|windsurf|vscode)
- *   webin-mcp --install cursor --dry-run   # Preview non-destructive JSON merge without writing
+ *   webin-mcp --install-skill claude       # Install AI-agent routing skill (claude|cursor|codex|all)
  *   webin-mcp --demo                       # Run 3 fast live calls (SEC, Web ASM, GeoRisk)
- *   webin-mcp --list-tools                 # Print all 14 MCP tools
+ *   webin-mcp --list-tools                 # Print all 16 MCP tools
  *   webin-mcp --status                     # Inspect active key / trial quota
  *   webin-mcp --provision-trial            # Provision & cache a free 25-call trial key
  */
@@ -27,9 +27,13 @@ import { CredentialManager, maskApiKey } from "../src/credentials.mjs";
 import { formatDemoReport, runLiveDemo } from "../src/demo.mjs";
 import {
   SUPPORTED_CLIENTS,
+  SUPPORTED_SKILL_CLIENTS,
   formatInstallReport,
+  formatSkillInstallReport,
+  installAgentSkill,
   installClientConfig,
   normalizeClient,
+  normalizeSkillClient,
 } from "../src/installer.mjs";
 import { WebinMcpBridgeServer, startStdioTransport } from "../src/server.mjs";
 
@@ -65,6 +69,9 @@ USAGE
             [--config-path <path>]        Override target JSON file path
             [--skip-trial]                Skip pre-provisioning trial key during install
             [--json]                      Output machine-readable JSON
+  webin-mcp --install-skill <agent>       Install AI-agent routing skill (${SUPPORTED_SKILL_CLIENTS.join(" | ")} | all)
+            [--dry-run] [--global]        Preview or install Claude skill globally (~/.claude/skills)
+            [--output-path <path>]        Override target skill/rule file path
   webin-mcp --demo [--preview] [--json]   Run 3 parallel live calls (SEC EDGAR, Web ASM, GeoRisk) in ~3s
   webin-mcp --list-tools                  List all ${getMcpToolsList().length} flagship composite MCP tools
   webin-mcp --status                      Show active API key source, cached trial quota & upgrade links
@@ -96,6 +103,36 @@ async function main() {
 
   if (args.includes("--help") || args.includes("-h")) {
     printHelp();
+    return;
+  }
+
+  if (hasFlag(args, "--install-skill")) {
+    const rawSkill = getFlagValue(args, "--install-skill");
+    if (!rawSkill || !normalizeSkillClient(rawSkill)) {
+      console.error(
+        `[${BRIDGE_NAME}] Usage: webin-mcp --install-skill <${SUPPORTED_SKILL_CLIENTS.join("|")}|all> [--dry-run] [--global] [--output-path <path>] [--json]`
+      );
+      process.exit(1);
+    }
+    const dryRun = args.includes("--dry-run");
+    const globalInstall = args.includes("--global");
+    const asJson = args.includes("--json");
+    const outputPath = getFlagValue(args, "--output-path") || null;
+
+    const result = installAgentSkill({
+      client: rawSkill,
+      dryRun,
+      globalInstall,
+      outputPath,
+    });
+    if (asJson) {
+      console.log(JSON.stringify(result, null, 2));
+    } else if (!result.ok) {
+      console.error(formatSkillInstallReport(result));
+    } else {
+      console.log(formatSkillInstallReport(result));
+    }
+    if (!result.ok) process.exit(1);
     return;
   }
 

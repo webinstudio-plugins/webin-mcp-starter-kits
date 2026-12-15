@@ -4,7 +4,7 @@
  */
 
 export const BRIDGE_NAME = "webin-mcp";
-export const BRIDGE_VERSION = "1.2.0";
+export const BRIDGE_VERSION = "1.3.0";
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const USER_AGENT = `webin-mcp/${BRIDGE_VERSION} (+https://github.com/webinstudio-plugins/webin-mcp-starter-kits)`;
 
@@ -128,9 +128,109 @@ function cleanObj(obj) {
 }
 
 /**
- * 13 Flagship Composite Vertical Gateway Tools + 1 Local Account Status Tool (14 total)
+ * 2 Multi-Gateway Composite Workflow Tools + 13 Flagship Vertical Gateway Tools + 1 Local Status Tool (16 total)
  */
 export const TOOL_SPECS = [
+  {
+    name: "webin_due_diligence_dossier",
+    gatewayKey: null,
+    composite: true,
+    compositeType: "due_diligence_dossier",
+    gatewayKeys: ["sec", "kyb", "asm", "domain"],
+    title: "One-Call Company Due Diligence Dossier (SEC + KYB/OFAC + Web ASM + Domain)",
+    description:
+      "KILLER COMPOSITE TOOL (1 call saves 4-6 sequential calls & ~80% context tokens): Given a public company ticker/name + domain (e.g. ticker='NVDA', domain='nvidia.com'), fuses #1 SEC EDGAR GAAP financials, #8 KYB/GLEIF LEI & OFAC SDN sanctions screening, #15 Web ASM tech stack & security headers, and #12 Domain/Email (SPF/DMARC/BIMI) & BGP/RPKI trust triage in parallel into a single executive JSON dossier with deterministic risk verdict.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "One-Call Company Due Diligence Dossier (4 Gateways)",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        ticker: {
+          type: "string",
+          description: "Public stock ticker or SEC CIK (e.g. NVDA, AAPL, MSFT, TSLA).",
+        },
+        company_name: {
+          type: "string",
+          description:
+            "Corporate legal name for KYB/OFAC screening (e.g. 'NVIDIA Corporation'). Auto-inferred from ticker if omitted.",
+        },
+        name: {
+          type: "string",
+          description: "Alias for company_name.",
+        },
+        domain: {
+          type: "string",
+          description: "Corporate public domain (e.g. nvidia.com, apple.com, stripe.com).",
+        },
+        country: {
+          type: "string",
+          description: "Optional 2-letter ISO-3166 country code (default US).",
+        },
+      },
+    },
+  },
+  {
+    name: "webin_pre_deploy_safety_check",
+    gatewayKey: null,
+    composite: true,
+    compositeType: "pre_deploy_safety_check",
+    gatewayKeys: ["status", "cve", "oss"],
+    title: "One-Call Pre-Deploy Safety Gate (Outage Failover + CISA KEV + OpenSSF)",
+    description:
+      "KILLER COMPOSITE TOOL (1 call saves 3-5 sequential calls & ~80% context tokens): Fuses #17 AI/Cloud Outage & LLM Failover Radar, #10 CISA KEV/EPSS & Google OSV vulnerability audit, and #13 OpenSSF Scorecard & OSS supply-chain posture in parallel into a single deterministic GO / WARN / BLOCK pre-deploy verdict with blockers, warnings, and recommended LLM failover provider.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "One-Call Pre-Deploy Safety Gate (GO / WARN / BLOCK)",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        vendors: {
+          type: "string",
+          description:
+            "Comma-separated production vendors to check (e.g. 'openai,anthropic,cloudflare,github,stripe,vercel').",
+        },
+        preferred_llm: {
+          type: "string",
+          enum: ["anthropic", "openai"],
+          description: "Primary LLM provider to validate for failover routing (default openai).",
+        },
+        packages: {
+          type: "array",
+          description:
+            "Optional packages to audit (e.g. ['npm:lodash@4.17.20', 'pypi:requests'] or [{ecosystem, name, version}]).",
+          items: {},
+        },
+        cves: {
+          type: "array",
+          description: "Optional CVE IDs to check against CISA KEV + FIRST EPSS (e.g. ['CVE-2021-44228']).",
+          items: { type: "string" },
+        },
+        cve: {
+          type: "string",
+          description: "Optional single CVE ID shorthand (e.g. CVE-2021-44228).",
+        },
+        ecosystem: {
+          type: "string",
+          description: "Optional single-package ecosystem shorthand (npm, pypi, cargo, go, maven, nuget).",
+        },
+        package_name: {
+          type: "string",
+          description: "Optional single-package name shorthand (e.g. lodash, express).",
+        },
+        version: {
+          type: "string",
+          description: "Optional single-package version shorthand (e.g. 4.17.20).",
+        },
+        repo: {
+          type: "string",
+          description: "Optional GitHub/GitLab repository for OpenSSF Scorecard (e.g. github.com/expressjs/express).",
+        },
+      },
+    },
+  },
   {
     name: "webin_sec_edgar_intel",
     gatewayKey: "sec",

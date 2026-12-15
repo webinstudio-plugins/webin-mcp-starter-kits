@@ -33,7 +33,10 @@ class TestCatalogAndSchemas(unittest.TestCase):
         self.assertEqual(bridge.TOTAL_GATEWAYS, 13)
         self.assertEqual(bridge.TOTAL_PAID_APIS, 118)
         tools = bridge.get_mcp_tools_list()
-        self.assertEqual(len(tools), 14)
+        self.assertEqual(len(tools), 16)
+        tool_names = {t["name"] for t in tools}
+        self.assertIn("webin_due_diligence_dossier", tool_names)
+        self.assertIn("webin_pre_deploy_safety_check", tool_names)
 
         covered = {
             spec["gatewayKey"] for spec in bridge.TOOL_SPECS if spec.get("gatewayKey")
@@ -225,20 +228,22 @@ class TestAutoTrialAndConversion(unittest.TestCase):
         lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "webin-mcp")
-        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.2.0")
+        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.3.0")
         self.assertEqual(lines[1]["result"], {})
-        self.assertEqual(len(lines[2]["result"]["tools"]), 14)
+        self.assertEqual(len(lines[2]["result"]["tools"]), 16)
 
 
-class TestV120InstallerAndDemo(unittest.TestCase):
-    def test_version_1_2_0_parity(self) -> None:
-        self.assertEqual(bridge.BRIDGE_VERSION, "1.2.0")
+class TestV130InstallerDemoCompositesAndSkills(unittest.TestCase):
+    def test_version_1_3_0_parity(self) -> None:
+        self.assertEqual(bridge.BRIDGE_VERSION, "1.3.0")
         pyproject_txt = (BRIDGE_DIR / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "1.2.0"', pyproject_txt)
+        self.assertIn('version = "1.3.0"', pyproject_txt)
         pkg_json = json.loads((BRIDGE_DIR / "package.json").read_text(encoding="utf-8"))
-        self.assertEqual(pkg_json["version"], "1.2.0")
+        self.assertEqual(pkg_json["version"], "1.3.0")
         readme_txt = (BRIDGE_DIR / "README.md").read_text(encoding="utf-8")
         self.assertIn("<!-- mcp-name: io.github.webinstudio-plugins/webin-all-access-mcp -->", readme_txt)
+        self.assertIn("$1,483/mo", readme_txt)
+        self.assertIn("--install-skill", readme_txt)
 
         proc = subprocess.run(
             [sys.executable, str(BRIDGE_DIR / "webin_mcp_bridge.py"), "--version"],
@@ -247,7 +252,7 @@ class TestV120InstallerAndDemo(unittest.TestCase):
             timeout=15,
             check=True,
         )
-        self.assertIn("webin-mcp 1.2.0", proc.stdout)
+        self.assertIn("webin-mcp 1.3.0", proc.stdout)
 
     def test_install_dry_run_all_four_clients_and_platforms(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -494,6 +499,364 @@ class TestV120InstallerAndDemo(unittest.TestCase):
             self.assertTrue(res_fallback["ok"])
             self.assertEqual(res_fallback["auth"]["mode"], "free_preview_fallback")
             self.assertTrue(all(c["mode"] == "preview" for c in res_fallback["calls"]))
+
+    def test_composite_due_diligence_dossier_fuses_4_gateways(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cred_path = Path(td) / "credentials.json"
+            future_sec = int(time.time()) + 86400
+            trial_key = f"WEBIN_TRIAL_{future_sec}_aaaabbbb_0123456789abcdef"
+            called_urls: list[str] = []
+
+            def fake_post(url, payload, headers, timeout):
+                called_urls.append(url)
+                if "/v1/sec/financials" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "20"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "ticker": "NVDA",
+                                "cik": "0001045810",
+                                "companyName": "NVIDIA CORP",
+                                "latest": {
+                                    "form": "10-K",
+                                    "periodEnd": "2026-01-25",
+                                    "revenueUsd": 215938000000,
+                                    "netIncomeUsd": 120067000000,
+                                },
+                            }
+                        ),
+                    )
+                if "/v1/kyb/screen-entity" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "19"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "verdict": "CLEAR",
+                                "riskScore": 0,
+                                "subject": {"resolvedLegalName": "NVIDIA CORPORATION", "lei": "549300S4KLFTLO7GSQ80"},
+                                "sanctionsScreening": {"matchCount": 0},
+                                "findings": [],
+                                "auditReceipt": {"sha256": "abc123def456"},
+                            }
+                        ),
+                    )
+                if "/v1/asm/site-dossier" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "18"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "domain": "nvidia.com",
+                                "postureScore": 72,
+                                "postureGrade": "B",
+                                "attackSurfaceRiskTier": "LOW",
+                                "techStackSummary": {"techCount": 4, "technologies": [{"name": "Cloudflare"}]},
+                                "securityHeadersSummary": {"grade": "B"},
+                            }
+                        ),
+                    )
+                if "/v1/net/domain-risk-triage" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "17"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "domain": "nvidia.com",
+                                "trustVerdict": "ESTABLISHED_TRUSTED",
+                                "riskScore": 0,
+                                "emailAuth": {"grade": "A"},
+                                "dnsSecurity": {"dnssecEnabled": True},
+                                "primaryIpBgp": {"asn": "AS11414", "rpkiStatus": "valid"},
+                                "signals": [{"factor": "ESTABLISHED_DOMAIN_AGE", "detail": "33.6 years"}],
+                            }
+                        ),
+                    )
+                raise AssertionError(f"Unexpected URL: {url}")
+
+            srv = bridge.WebinMcpBridgeServer(
+                env={"WEBIN_API_KEY": trial_key},
+                credentials_path=cred_path,
+                http_post=fake_post,
+            )
+            resp = srv.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 77,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "webin_due_diligence_dossier",
+                        "arguments": {"ticker": "NVDA", "domain": "nvidia.com"},
+                    },
+                }
+            )
+            assert resp is not None
+            self.assertFalse(resp["result"]["isError"])
+            self.assertEqual(len(called_urls), 4)
+            data = json.loads(resp["result"]["content"][0]["text"])
+            self.assertEqual(data["workflow"], "due_diligence_dossier")
+            self.assertEqual(data["overallVerdict"], "LOW_RISK")
+            self.assertEqual(data["subject"]["cik"], "0001045810")
+            self.assertEqual(data["pillars"]["kybCompliance"]["lei"], "549300S4KLFTLO7GSQ80")
+            self.assertEqual(data["pillars"]["webAsmPosture"]["postureGrade"], "B")
+            self.assertEqual(data["pillars"]["domainEmailSecurity"]["trustVerdict"], "ESTABLISHED_TRUSTED")
+            self.assertEqual(data["efficiency"]["gatewaysFused"], 4)
+            self.assertEqual(data["efficiency"]["sequentialCallsSaved"], 3)
+            self.assertIn("$215.94B", data["executiveSummary"])
+
+            # Verify SANCTIONS_BLOCK on OFAC hit
+            def sanctioned_post(url, payload, headers, timeout):
+                if "/v1/kyb/screen-entity" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "15"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "verdict": "SANCTIONS_MATCH",
+                                "riskScore": 98,
+                                "sanctionsScreening": {"matchCount": 2},
+                            }
+                        ),
+                    )
+                return fake_post(url, payload, headers, timeout)
+
+            srv_sanc = bridge.WebinMcpBridgeServer(
+                env={"WEBIN_API_KEY": trial_key},
+                credentials_path=cred_path,
+                http_post=sanctioned_post,
+            )
+            sanc_resp = srv_sanc.execute_tool_call(
+                "webin_due_diligence_dossier", {"company_name": "Lazarus Group", "domain": "example.com"}
+            )
+            sanc_data = json.loads(sanc_resp["content"][0]["text"])
+            self.assertEqual(sanc_data["overallVerdict"], "SANCTIONS_BLOCK")
+            self.assertGreaterEqual(sanc_data["compositeRiskScore"], 95)
+
+    def test_composite_pre_deploy_safety_check_go_warn_block(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cred_path = Path(td) / "credentials.json"
+            future_sec = int(time.time()) + 86400
+            trial_key = f"WEBIN_TRIAL_{future_sec}_ccccdddd_0123456789abcdef"
+
+            # 1. WARN case: OpenAI MINOR_OUTAGE -> failover to anthropic + clean package + Grade A OpenSSF
+            def warn_post(url, payload, headers, timeout):
+                if "/v1/status/stack-health" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "14"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "availabilityScore": 92,
+                                "blastRadiusTier": "AMBER",
+                                "healthyCount": 4,
+                                "totalChecked": 6,
+                                "affectedVendors": [{"slug": "openai", "statusVerdict": "MINOR_OUTAGE"}],
+                                "vendors": [
+                                    {"slug": "openai", "statusVerdict": "MINOR_OUTAGE"},
+                                    {"slug": "anthropic", "statusVerdict": "HEALTHY"},
+                                ],
+                            }
+                        ),
+                    )
+                if "/v1/vuln/package-audit" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "13"},
+                        json.dumps({"ok": True, "vulnerabilitiesCount": 0, "kevCount": 0}),
+                    )
+                if "/v1/oss/supply-chain-triage" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "12"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "ecosystem": "npm",
+                                "name": "express",
+                                "trustScore": 93,
+                                "agentInstallDecision": "ALLOW",
+                                "openssfScorecard": {"score": 8.9, "postureGrade": "A"},
+                            }
+                        ),
+                    )
+                raise AssertionError(f"Unexpected URL: {url}")
+
+            srv_warn = bridge.WebinMcpBridgeServer(
+                env={"WEBIN_API_KEY": trial_key},
+                credentials_path=cred_path,
+                http_post=warn_post,
+            )
+            warn_res = srv_warn.execute_tool_call(
+                "webin_pre_deploy_safety_check",
+                {
+                    "vendors": "openai,anthropic,cloudflare",
+                    "preferred_llm": "openai",
+                    "packages": ["npm:express@5.3.0"],
+                },
+            )
+            self.assertFalse(warn_res["isError"])
+            warn_data = json.loads(warn_res["content"][0]["text"])
+            self.assertEqual(warn_data["verdict"], "WARN")
+            self.assertEqual(warn_data["recommendedLlmProvider"], "anthropic")
+            self.assertEqual(warn_data["pillars"]["ossSupplyChain"]["openssfScore"], 8.9)
+            self.assertEqual(warn_data["efficiency"]["gatewaysFused"], 3)
+
+            # 2. BLOCK case: Active CISA KEV CVE-2021-44228 + OpenSSF scorecard
+            def block_post(url, payload, headers, timeout):
+                if "/v1/status/ai-failover" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "10"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "routingVerdict": "ALL_PRIMARY_HEALTHY",
+                                "recommendedLlmProvider": "anthropic",
+                                "degradedVendors": [],
+                                "healthyCount": 6,
+                                "totalVendorsChecked": 6,
+                            }
+                        ),
+                    )
+                if "/v1/vuln/cve-triage" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "9"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "cveId": "CVE-2021-44228",
+                                "inCisaKev": True,
+                                "priorityTier": "P0_ACTIVE_KEV",
+                                "cvss": {"score": 10.0},
+                                "epss": {"score": 0.94},
+                            }
+                        ),
+                    )
+                if "/v1/oss/openssf-scorecard" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "8"},
+                        json.dumps({"ok": True, "repo": "github.com/expressjs/express", "score": 8.9, "postureGrade": "A"}),
+                    )
+                raise AssertionError(f"Unexpected URL: {url}")
+
+            srv_block = bridge.WebinMcpBridgeServer(
+                env={"WEBIN_API_KEY": trial_key},
+                credentials_path=cred_path,
+                http_post=block_post,
+            )
+            block_res = srv_block.execute_tool_call(
+                "webin_pre_deploy_safety_check",
+                {"cves": ["CVE-2021-44228"], "repo": "github.com/expressjs/express"},
+            )
+            block_data = json.loads(block_res["content"][0]["text"])
+            self.assertEqual(block_data["verdict"], "BLOCK")
+            self.assertTrue(any("CVE-2021-44228" in b for b in block_data["blockers"]))
+
+            # 3. GO case: all healthy + no KEV + good OpenSSF
+            def go_post(url, payload, headers, timeout):
+                if "/v1/status/ai-failover" in url:
+                    return (
+                        200,
+                        {"x-webin-trial-remaining": "18"},
+                        json.dumps(
+                            {
+                                "ok": True,
+                                "routingVerdict": "ALL_PRIMARY_HEALTHY",
+                                "recommendedLlmProvider": "openai",
+                                "degradedVendors": [],
+                            }
+                        ),
+                    )
+                if "/v1/vuln/cisa-kev-feed" in url:
+                    return (200, {"x-webin-trial-remaining": "17"}, json.dumps({"ok": True, "catalogTotal": 1826, "vulnerabilities": []}))
+                if "/v1/oss/openssf-scorecard" in url:
+                    return (200, {"x-webin-trial-remaining": "16"}, json.dumps({"ok": True, "score": 8.9, "postureGrade": "A"}))
+                raise AssertionError(f"Unexpected URL: {url}")
+
+            srv_go = bridge.WebinMcpBridgeServer(
+                env={"WEBIN_API_KEY": trial_key},
+                credentials_path=cred_path,
+                http_post=go_post,
+            )
+            go_res = srv_go.execute_tool_call(
+                "webin_pre_deploy_safety_check", {"repo": "github.com/expressjs/express"}
+            )
+            go_data = json.loads(go_res["content"][0]["text"])
+            self.assertEqual(go_data["verdict"], "GO")
+            self.assertEqual(go_data["blockers"], [])
+            self.assertEqual(go_data["warnings"], [])
+
+    def test_install_skill_claude_cursor_codex_and_idempotent_agents_md(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cwd = Path(td) / "workspace"
+            home = Path(td) / "home"
+            cwd.mkdir()
+            home.mkdir()
+
+            # Dry run installs nothing on disk
+            dry = bridge.install_agent_skill("all", dry_run=True, cwd=cwd, home_dir=home)
+            self.assertTrue(dry["ok"])
+            self.assertEqual(len(dry["installed"]), 3)
+            self.assertFalse((cwd / ".claude" / "skills" / "webin-intelligence" / "SKILL.md").exists())
+            self.assertFalse((cwd / ".cursor" / "rules" / "webin-intelligence.mdc").exists())
+            self.assertFalse((cwd / "AGENTS.md").exists())
+
+            # Pre-seed AGENTS.md to verify non-destructive managed-block merge + .bak backup
+            agents_md = cwd / "AGENTS.md"
+            agents_md.write_text("# My Repo Instructions\n- Keep tests green.\n", encoding="utf-8")
+
+            real = bridge.install_agent_skill("all", dry_run=False, cwd=cwd, home_dir=home)
+            self.assertTrue(real["ok"])
+            claude_file = cwd / ".claude" / "skills" / "webin-intelligence" / "SKILL.md"
+            cursor_file = cwd / ".cursor" / "rules" / "webin-intelligence.mdc"
+            self.assertTrue(claude_file.exists())
+            self.assertTrue(cursor_file.exists())
+            self.assertTrue(Path(f"{agents_md}.bak").exists())
+
+            claude_txt = claude_file.read_text(encoding="utf-8")
+            cursor_txt = cursor_file.read_text(encoding="utf-8")
+            agents_txt = agents_md.read_text(encoding="utf-8")
+            self.assertIn("name: webin-intelligence", claude_txt)
+            self.assertIn("webin_due_diligence_dossier", claude_txt)
+            self.assertIn("alwaysApply: false", cursor_txt)
+            self.assertIn("webin_pre_deploy_safety_check", cursor_txt)
+            self.assertIn("# My Repo Instructions", agents_txt)
+            self.assertIn(bridge.SKILL_BLOCK_START, agents_txt)
+
+            # Re-running codex install updates managed block idempotently (no duplicate start markers)
+            again = bridge.install_agent_skill("codex", dry_run=False, cwd=cwd, home_dir=home)
+            self.assertTrue(again["ok"])
+            self.assertEqual(again["installed"][0]["action"], "updated_managed_block")
+            agents_txt_2 = agents_md.read_text(encoding="utf-8")
+            self.assertEqual(agents_txt_2.count(bridge.SKILL_BLOCK_START), 1)
+            self.assertIn("# My Repo Instructions", agents_txt_2)
+
+            # Verify --install automatically surfaces --install-skill hint
+            inst = bridge.install_client_config("cursor", dry_run=True, home_dir=home, cwd=cwd, env={})
+            self.assertEqual(inst["skillInstallHint"], "uvx webin-mcp --install-skill cursor")
+            self.assertIn("--install-skill cursor", bridge.format_install_report(inst))
+
+            # CLI subprocess check
+            proc = subprocess.run(
+                [sys.executable, str(BRIDGE_DIR / "webin_mcp_bridge.py"), "--install-skill", "cursor", "--dry-run", "--json"],
+                text=True,
+                capture_output=True,
+                timeout=15,
+                check=True,
+            )
+            parsed = json.loads(proc.stdout)
+            self.assertTrue(parsed["ok"])
+            self.assertEqual(parsed["target"], "cursor")
+            self.assertEqual(len(parsed["installed"]), 1)
 
 
 @unittest.skipUnless(

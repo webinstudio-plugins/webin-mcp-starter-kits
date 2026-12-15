@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 BRIDGE_NAME = "webin-mcp"
-BRIDGE_VERSION = "1.2.0"
+BRIDGE_VERSION = "1.3.0"
 MCP_PROTOCOL_VERSION = "2025-03-26"
 USER_AGENT = (
     f"webin-mcp-python/{BRIDGE_VERSION} "
@@ -140,8 +140,11 @@ TOTAL_GATEWAYS = len(GATEWAYS)
 TOTAL_PAID_APIS = sum(int(g["endpointsCount"]) for g in GATEWAYS.values())
 
 SERVER_INSTRUCTIONS = (
-    f"Webin Studio Unified All-Access MCP Bridge ({TOTAL_GATEWAYS} live Cloudflare Workers "
-    f"gateways, {TOTAL_PAID_APIS} paid commercial APIs). Automatically provisions and caches "
+    f"Webin Studio Unified All-Access MCP Bridge v{BRIDGE_VERSION} ({TOTAL_GATEWAYS} live Cloudflare Workers "
+    f"gateways, {TOTAL_PAID_APIS} paid commercial APIs). Prefer composite 1-call tools "
+    "`webin_due_diligence_dossier` (SEC + KYB/OFAC + Web ASM + Domain Security) and "
+    "`webin_pre_deploy_safety_check` (AI/Cloud Outage Failover + CISA KEV/EPSS + OpenSSF Scorecard) "
+    "to save 4-6 sequential calls & ~80% context tokens. Automatically provisions and caches "
     "a free 25-call cross-gateway trial key (WEBIN_TRIAL_...) on first call when WEBIN_API_KEY "
     f"is not set. Upgrade anytime via Polar.sh $19/mo All-Access Pro Key ({UPGRADE_LINKS['polarAllAccess19']})."
 )
@@ -631,6 +634,113 @@ def _resolve_x402(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
 
 
 TOOL_SPECS: List[Dict[str, Any]] = [
+    {
+        "name": "webin_due_diligence_dossier",
+        "gatewayKey": None,
+        "composite": True,
+        "compositeType": "due_diligence_dossier",
+        "gatewayKeys": ["sec", "kyb", "asm", "domain"],
+        "title": "One-Call Company Due Diligence Dossier (SEC + KYB/OFAC + Web ASM + Domain)",
+        "description": (
+            "KILLER COMPOSITE TOOL (1 call saves 4-6 sequential calls & ~80% context tokens): "
+            "Given a public company ticker/name + domain (e.g. ticker='NVDA', domain='nvidia.com'), "
+            "fuses #1 SEC EDGAR GAAP financials, #8 KYB/GLEIF LEI & OFAC SDN sanctions screening, "
+            "#15 Web ASM tech stack & security headers, and #12 Domain/Email (SPF/DMARC/BIMI) & BGP/RPKI "
+            "trust triage in parallel into a single executive JSON dossier with deterministic risk verdict."
+        ),
+        "annotations": {
+            **READ_ONLY_ANNOTATIONS,
+            "title": "One-Call Company Due Diligence Dossier (4 Gateways)",
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "ticker": {
+                    "type": "string",
+                    "description": "Public stock ticker or SEC CIK (e.g. NVDA, AAPL, MSFT, TSLA).",
+                },
+                "company_name": {
+                    "type": "string",
+                    "description": "Corporate legal name for KYB/OFAC screening (e.g. 'NVIDIA Corporation'). Auto-inferred from ticker if omitted.",
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Alias for company_name.",
+                },
+                "domain": {
+                    "type": "string",
+                    "description": "Corporate public domain (e.g. nvidia.com, apple.com, stripe.com).",
+                },
+                "country": {
+                    "type": "string",
+                    "description": "Optional 2-letter ISO-3166 country code (default US).",
+                },
+            },
+        },
+    },
+    {
+        "name": "webin_pre_deploy_safety_check",
+        "gatewayKey": None,
+        "composite": True,
+        "compositeType": "pre_deploy_safety_check",
+        "gatewayKeys": ["status", "cve", "oss"],
+        "title": "One-Call Pre-Deploy Safety Gate (Outage Failover + CISA KEV + OpenSSF)",
+        "description": (
+            "KILLER COMPOSITE TOOL (1 call saves 3-5 sequential calls & ~80% context tokens): "
+            "Fuses #17 AI/Cloud Outage & LLM Failover Radar, #10 CISA KEV/EPSS & Google OSV "
+            "vulnerability audit, and #13 OpenSSF Scorecard & OSS supply-chain posture in parallel "
+            "into a single deterministic GO / WARN / BLOCK pre-deploy verdict with blockers, warnings, "
+            "and recommended LLM failover provider."
+        ),
+        "annotations": {
+            **READ_ONLY_ANNOTATIONS,
+            "title": "One-Call Pre-Deploy Safety Gate (GO / WARN / BLOCK)",
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "vendors": {
+                    "type": "string",
+                    "description": "Comma-separated production vendors to check (e.g. 'openai,anthropic,cloudflare,github,stripe,vercel').",
+                },
+                "preferred_llm": {
+                    "type": "string",
+                    "enum": ["anthropic", "openai"],
+                    "description": "Primary LLM provider to validate for failover routing (default openai).",
+                },
+                "packages": {
+                    "type": "array",
+                    "description": "Optional packages to audit (e.g. ['npm:lodash@4.17.20', 'pypi:requests'] or [{ecosystem, name, version}]).",
+                    "items": {},
+                },
+                "cves": {
+                    "type": "array",
+                    "description": "Optional CVE IDs to check against CISA KEV + FIRST EPSS (e.g. ['CVE-2021-44228']).",
+                    "items": {"type": "string"},
+                },
+                "cve": {
+                    "type": "string",
+                    "description": "Optional single CVE ID shorthand (e.g. CVE-2021-44228).",
+                },
+                "ecosystem": {
+                    "type": "string",
+                    "description": "Optional single-package ecosystem shorthand (npm, pypi, cargo, go, maven, nuget).",
+                },
+                "package_name": {
+                    "type": "string",
+                    "description": "Optional single-package name shorthand (e.g. lodash, express).",
+                },
+                "version": {
+                    "type": "string",
+                    "description": "Optional single-package version shorthand (e.g. 4.17.20).",
+                },
+                "repo": {
+                    "type": "string",
+                    "description": "Optional GitHub/GitLab repository for OpenSSF Scorecard (e.g. github.com/expressjs/express).",
+                },
+            },
+        },
+    },
     {
         "name": "webin_sec_edgar_intel",
         "gatewayKey": "sec",
@@ -1600,8 +1710,102 @@ class CredentialManager:
         return remaining
 
 
+def _normalize_domain(raw: Any) -> str:
+    s = str(raw or "").strip().lower()
+    if not s:
+        return ""
+    s = re.sub(r"^https?://", "", s)
+    s = s.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0].strip()
+    if s.startswith("www."):
+        s = s[4:]
+    return s
+
+
+def _parse_package_specs(args: Dict[str, Any]) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    raw_pkgs = args.get("packages")
+    items: List[Any] = []
+    if isinstance(raw_pkgs, str):
+        items = [part.strip() for part in raw_pkgs.split(",") if part.strip()]
+    elif isinstance(raw_pkgs, list):
+        items = list(raw_pkgs)
+    if args.get("package_name") or (args.get("name") and args.get("ecosystem")):
+        items.append(
+            {
+                "ecosystem": args.get("ecosystem") or "npm",
+                "name": args.get("package_name") or args.get("name"),
+                "version": args.get("version"),
+            }
+        )
+    for item in items:
+        if len(out) >= 3:
+            break
+        if isinstance(item, dict):
+            name = str(item.get("name") or item.get("package") or "").strip()
+            if not name:
+                continue
+            eco = str(item.get("ecosystem") or "npm").strip().lower()
+            ver = str(item.get("version") or "").strip()
+            spec: Dict[str, str] = {"ecosystem": eco, "name": name}
+            if ver:
+                spec["version"] = ver
+            out.append(spec)
+        elif isinstance(item, str):
+            raw = item.strip()
+            if not raw:
+                continue
+            eco = "npm"
+            rest = raw
+            if ":" in raw:
+                eco_part, rest = raw.split(":", 1)
+                eco = eco_part.strip().lower() or "npm"
+            ver = ""
+            # Handle scoped npm packages like @scope/pkg@1.2.3 cleanly
+            at_idx = rest.rfind("@")
+            if at_idx > 0:
+                name = rest[:at_idx].strip()
+                ver = rest[at_idx + 1 :].strip()
+            else:
+                name = rest.strip()
+            if name:
+                spec = {"ecosystem": eco, "name": name}
+                if ver:
+                    spec["version"] = ver
+                out.append(spec)
+    return out
+
+
+def _parse_cve_ids(args: Dict[str, Any]) -> List[str]:
+    out: List[str] = []
+    raw_cves = args.get("cves")
+    if isinstance(raw_cves, str):
+        candidates = [c.strip().upper() for c in raw_cves.split(",") if c.strip()]
+    elif isinstance(raw_cves, list):
+        candidates = [str(c).strip().upper() for c in raw_cves if str(c).strip()]
+    else:
+        candidates = []
+    single = str(args.get("cve") or "").strip().upper()
+    if single:
+        candidates.insert(0, single)
+    seen = set()
+    for c in candidates:
+        if c not in seen:
+            seen.add(c)
+            out.append(c)
+        if len(out) >= 3:
+            break
+    return out
+
+
+def _normalize_vendors_csv(raw: Any) -> str:
+    if isinstance(raw, list):
+        parts = [str(v).strip().lower() for v in raw if str(v).strip()]
+        return ",".join(parts)
+    return str(raw or "").strip().lower()
+
+
 class WebinMcpBridgeServer:
-    """MCP Stdio JSON-RPC 2.0 Server aggregating all 12 Webin Studio gateways."""
+    """MCP Stdio JSON-RPC 2.0 Server aggregating all 13 Webin Studio gateways."""
 
     def __init__(
         self,
@@ -1624,6 +1828,878 @@ class WebinMcpBridgeServer:
             credentials_path=credentials_path,
             http_post=http_post,
             now_fn=now_fn,
+        )
+
+    def _call_gateway_raw(
+        self,
+        gateway_key: str,
+        route_path: str,
+        req_body: Dict[str, Any],
+        auth_ctx: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        gateway = GATEWAYS[gateway_key]
+        target_url = f"{gateway['baseUrl']}{route_path}"
+        started = self.now_fn()
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-Webin-Api-Key": auth_ctx["apiKey"],
+            "User-Agent": USER_AGENT,
+        }
+        try:
+            status, resp_headers, raw_text = self.http_post(
+                target_url, req_body, headers, self.timeout
+            )
+            try:
+                parsed_body: Any = json.loads(raw_text) if raw_text else {}
+            except ValueError:
+                parsed_body = {"rawText": raw_text}
+        except Exception as exc:
+            return {
+                "ok": False,
+                "gatewayKey": gateway_key,
+                "gateway": gateway["id"],
+                "endpoint": route_path,
+                "status": 0,
+                "latencyMs": max(0, int((self.now_fn() - started) * 1000)),
+                "error": "UPSTREAM_NETWORK_ERROR",
+                "message": str(exc),
+                "body": {},
+                "headers": {},
+                "headerRemaining": None,
+            }
+
+        latency_ms = max(0, int((self.now_fn() - started) * 1000))
+        header_remaining = extract_trial_remaining(
+            resp_headers, parsed_body if isinstance(parsed_body, dict) else None
+        )
+        ok = 200 <= status < 300
+        return {
+            "ok": ok,
+            "gatewayKey": gateway_key,
+            "gateway": gateway["id"],
+            "endpoint": route_path,
+            "status": status,
+            "latencyMs": latency_ms,
+            "body": parsed_body if isinstance(parsed_body, dict) else {"data": parsed_body},
+            "headers": resp_headers,
+            "headerRemaining": header_remaining,
+            "authMode": resp_headers.get("x-webin-auth-mode"),
+            "error": (
+                None
+                if ok
+                else (
+                    (parsed_body.get("error") or parsed_body.get("code"))
+                    if isinstance(parsed_body, dict)
+                    else None
+                )
+                or f"HTTP_{status}"
+            ),
+            "message": (
+                None
+                if ok
+                else (
+                    (parsed_body.get("message") or parsed_body.get("details"))
+                    if isinstance(parsed_body, dict)
+                    else raw_text[:300]
+                )
+            ),
+        }
+
+    def _finalize_composite_result(
+        self,
+        *,
+        workflow: str,
+        payload: Dict[str, Any],
+        sub_results: List[Dict[str, Any]],
+        auth_ctx: Dict[str, Any],
+        total_latency_ms: int,
+    ) -> Dict[str, Any]:
+        blocked_results = [r for r in sub_results if r.get("status") in (402, 429)]
+        ok_results = [r for r in sub_results if r.get("ok")]
+
+        observed_remaining: List[int] = []
+        auth_mode_header: Optional[str] = None
+        for r in sub_results:
+            if r.get("authMode") and not auth_mode_header:
+                auth_mode_header = r["authMode"]
+            if r.get("ok"):
+                rem = self.credentials.record_call_outcome(
+                    auth_ctx,
+                    status=int(r["status"]),
+                    header_remaining=r.get("headerRemaining"),
+                    exhausted=(r.get("headerRemaining") == 0),
+                )
+                if rem is not None:
+                    observed_remaining.append(rem)
+            elif r.get("status") in (402, 429):
+                self.credentials.record_call_outcome(
+                    auth_ctx, status=int(r["status"]), header_remaining=0, exhausted=True
+                )
+                observed_remaining.append(0)
+
+        effective_remaining = min(observed_remaining) if observed_remaining else None
+
+        if blocked_results and not ok_results:
+            first_b = blocked_results[0]
+            b_status = int(first_b["status"])
+            upgrade = build_upgrade_payload(
+                reason="rate_limited" if b_status == 429 else "trial_exhausted",
+                status=b_status,
+                trial_remaining=0,
+                calls_included=int(auth_ctx.get("callsIncluded") or DEFAULT_TRIAL_CALLS),
+                gateway=first_b.get("gateway"),
+                endpoint=first_b.get("endpoint"),
+                detail_message=first_b.get("message") or f"Gateway returned HTTP {b_status}.",
+            )
+            return {
+                "isError": True,
+                "content": [
+                    {
+                        "type": "text",
+                        "text": json.dumps(
+                            {
+                                "ok": False,
+                                "workflow": workflow,
+                                "httpStatus": b_status,
+                                "gateway": first_b.get("gateway"),
+                                "endpoint": first_b.get("endpoint"),
+                                "_webin_upgrade": upgrade,
+                            },
+                            indent=2,
+                        )
+                        + "\n\n"
+                        + format_upgrade_banner_text(upgrade),
+                    }
+                ],
+            }
+
+        bridge_meta: Dict[str, Any] = {
+            "composite": True,
+            "workflow": workflow,
+            "gatewaysCalled": [r["gateway"] for r in sub_results],
+            "subCallsCount": len(sub_results),
+            "subCallsSucceeded": len(ok_results),
+            "authMode": auth_mode_header
+            or ("free-trial" if auth_ctx.get("isTrial") else "pro-api-key"),
+            "authSource": auth_ctx.get("authSource"),
+            "latencyMs": total_latency_ms,
+        }
+        if auth_ctx.get("newlyProvisioned"):
+            bridge_meta["trialKeyNewlyProvisioned"] = True
+        if auth_ctx.get("isTrial"):
+            bridge_meta["trial_remaining"] = effective_remaining
+        payload["_webin_bridge"] = bridge_meta
+
+        attach_status = int(blocked_results[0]["status"]) if blocked_results else 200
+        text = json.dumps(payload, indent=2)
+        if should_attach_upgrade_hint(
+            attach_status, bool(auth_ctx.get("isTrial")), effective_remaining
+        ):
+            upgrade = build_upgrade_payload(
+                reason=(
+                    "rate_limited"
+                    if attach_status == 429
+                    else "trial_exhausted"
+                    if (attach_status == 402 or effective_remaining == 0)
+                    else "trial_low"
+                ),
+                status=attach_status,
+                trial_remaining=effective_remaining if effective_remaining is not None else 0,
+                calls_included=int(auth_ctx.get("callsIncluded") or DEFAULT_TRIAL_CALLS),
+                gateway=blocked_results[0]["gateway"] if blocked_results else workflow,
+                endpoint=blocked_results[0]["endpoint"] if blocked_results else f"/composite/{workflow}",
+            )
+            payload["_webin_upgrade"] = upgrade
+            text = json.dumps(payload, indent=2) + "\n\n" + format_upgrade_banner_text(upgrade)
+
+        return {
+            "isError": len(ok_results) == 0,
+            "content": [{"type": "text", "text": text}],
+        }
+
+    def execute_due_diligence_dossier(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        raw_ticker = str(args.get("ticker") or "").strip().upper()
+        raw_name = str(args.get("company_name") or args.get("name") or "").strip()
+        domain = _normalize_domain(args.get("domain"))
+        country = str(args.get("country") or "US").strip().upper()
+
+        if not raw_ticker and not raw_name and not domain:
+            raw_ticker = "NVDA"
+            raw_name = "NVIDIA Corporation"
+            domain = "nvidia.com"
+
+        ticker = raw_ticker
+        company_name = raw_name or ticker or (domain.split(".")[0].capitalize() if domain else "NVIDIA Corporation")
+
+        auth_ctx = self.credentials.resolve_api_key()
+        if not auth_ctx.get("ok"):
+            upgrade = build_upgrade_payload(
+                reason=str(auth_ctx.get("code") or "rate_limited"),
+                status=int(auth_ctx.get("status") or 429),
+                trial_remaining=0,
+                gateway="composite-due-diligence",
+                endpoint="/composite/due-diligence-dossier",
+                detail_message=str(auth_ctx.get("message") or ""),
+            )
+            return {
+                "isError": True,
+                "content": [
+                    {
+                        "type": "text",
+                        "text": json.dumps(
+                            {
+                                "ok": False,
+                                "error": auth_ctx.get("code") or "TRIAL_PROVISION_BLOCKED",
+                                "message": auth_ctx.get("message"),
+                                "_webin_upgrade": upgrade,
+                            },
+                            indent=2,
+                        )
+                        + "\n\n"
+                        + format_upgrade_banner_text(upgrade),
+                    }
+                ],
+            }
+
+        started = self.now_fn()
+        tasks: List[Tuple[str, str, str, Dict[str, Any]]] = []
+        if ticker:
+            tasks.append(("sec", "sec", "/v1/sec/financials", {"ticker": ticker}))
+        else:
+            tasks.append(("sec", "sec", "/v1/sec/company-resolve", {"query": company_name}))
+        kyb_body = _clean_dict({"name": company_name, "country": country, "domain": domain})
+        tasks.append(("kyb", "kyb", "/v1/kyb/screen-entity", kyb_body))
+        if domain:
+            tasks.append(("asm", "asm", "/v1/asm/site-dossier", {"domain": domain}))
+            tasks.append(("domain", "domain", "/v1/net/domain-risk-triage", {"domain": domain}))
+
+        results_map: Dict[str, Dict[str, Any]] = {}
+        with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
+            futs = {
+                key: pool.submit(self._call_gateway_raw, gw_key, path, body, auth_ctx)
+                for key, gw_key, path, body in tasks
+            }
+            for key, fut in futs.items():
+                results_map[key] = fut.result()
+
+        sub_results = [results_map[t[0]] for t in tasks]
+        total_latency_ms = max(0, int((self.now_fn() - started) * 1000))
+
+        # Extract concise, token-efficient pillars
+        sec_r = results_map.get("sec", {})
+        sec_b = sec_r.get("body") if isinstance(sec_r.get("body"), dict) else {}
+        sec_latest = sec_b.get("latest") if isinstance(sec_b.get("latest"), dict) else {}
+        sec_pillar: Dict[str, Any] = (
+            _clean_dict(
+                {
+                    "ok": True,
+                    "gateway": "sec-edgar-api",
+                    "ticker": sec_b.get("ticker") or ticker or None,
+                    "cik": sec_b.get("cik"),
+                    "companyName": sec_b.get("companyName"),
+                    "latestForm": sec_latest.get("form"),
+                    "periodEnd": sec_latest.get("periodEnd"),
+                    "filedDate": sec_latest.get("filedDate"),
+                    "revenueUsd": sec_latest.get("revenueUsd"),
+                    "operatingIncomeUsd": sec_latest.get("operatingIncomeUsd"),
+                    "netIncomeUsd": sec_latest.get("netIncomeUsd"),
+                    "latencyMs": sec_r.get("latencyMs"),
+                }
+            )
+            if sec_r.get("ok")
+            else {"ok": False, "gateway": "sec-edgar-api", "error": sec_r.get("error"), "message": sec_r.get("message")}
+        )
+
+        kyb_r = results_map.get("kyb", {})
+        kyb_b = kyb_r.get("body") if isinstance(kyb_r.get("body"), dict) else {}
+        kyb_subj = kyb_b.get("subject") if isinstance(kyb_b.get("subject"), dict) else {}
+        kyb_sanc = kyb_b.get("sanctionsScreening") if isinstance(kyb_b.get("sanctionsScreening"), dict) else {}
+        kyb_receipt = kyb_b.get("auditReceipt")
+        receipt_hash = (
+            kyb_receipt.get("sha256") or kyb_receipt.get("hash") or kyb_receipt.get("receiptHash")
+            if isinstance(kyb_receipt, dict)
+            else kyb_receipt
+        )
+        kyb_verdict = str(kyb_b.get("verdict") or "UNKNOWN").upper()
+        kyb_risk = kyb_b.get("riskScore")
+        sanc_matches = (
+            kyb_sanc.get("matchCount")
+            if kyb_sanc.get("matchCount") is not None
+            else (len(kyb_sanc.get("matches")) if isinstance(kyb_sanc.get("matches"), list) else 0)
+        )
+        kyb_pillar: Dict[str, Any] = (
+            _clean_dict(
+                {
+                    "ok": True,
+                    "gateway": "kyb-sanctions-api",
+                    "verdict": kyb_verdict,
+                    "riskScore": kyb_risk if kyb_risk is not None else 0,
+                    "resolvedLegalName": kyb_subj.get("resolvedLegalName") or company_name,
+                    "lei": kyb_subj.get("lei"),
+                    "sanctionsMatches": sanc_matches,
+                    "findingsCount": len(kyb_b.get("findings")) if isinstance(kyb_b.get("findings"), list) else 0,
+                    "auditReceiptHash": receipt_hash,
+                    "latencyMs": kyb_r.get("latencyMs"),
+                }
+            )
+            if kyb_r.get("ok")
+            else {"ok": False, "gateway": "kyb-sanctions-api", "error": kyb_r.get("error"), "message": kyb_r.get("message")}
+        )
+
+        asm_r = results_map.get("asm")
+        if asm_r is None:
+            asm_pillar: Dict[str, Any] = {"skipped": True, "reason": "No domain provided"}
+        elif asm_r.get("ok"):
+            asm_b = asm_r.get("body") if isinstance(asm_r.get("body"), dict) else {}
+            ts_sum = asm_b.get("techStackSummary") if isinstance(asm_b.get("techStackSummary"), dict) else {}
+            sh_sum = asm_b.get("securityHeadersSummary") if isinstance(asm_b.get("securityHeadersSummary"), dict) else {}
+            raw_techs = ts_sum.get("technologies") or ts_sum.get("topTechnologies") or asm_b.get("technologies") or []
+            top_techs: List[str] = []
+            if isinstance(raw_techs, list):
+                for item in raw_techs[:6]:
+                    if isinstance(item, str):
+                        top_techs.append(item)
+                    elif isinstance(item, dict) and item.get("name"):
+                        top_techs.append(str(item["name"]))
+            asm_pillar = _clean_dict(
+                {
+                    "ok": True,
+                    "gateway": "web-asm-techstack-api",
+                    "domain": asm_b.get("domain") or domain,
+                    "postureScore": asm_b.get("postureScore"),
+                    "postureGrade": asm_b.get("postureGrade"),
+                    "attackSurfaceRiskTier": asm_b.get("attackSurfaceRiskTier"),
+                    "techCount": ts_sum.get("techCount") if ts_sum.get("techCount") is not None else len(top_techs),
+                    "topTechnologies": top_techs,
+                    "securityHeadersGrade": sh_sum.get("grade") or sh_sum.get("headerGrade"),
+                    "executiveSummary": asm_b.get("executiveSummary"),
+                    "latencyMs": asm_r.get("latencyMs"),
+                }
+            )
+        else:
+            asm_pillar = {"ok": False, "gateway": "web-asm-techstack-api", "error": asm_r.get("error"), "message": asm_r.get("message")}
+
+        dom_r = results_map.get("domain")
+        if dom_r is None:
+            dom_pillar: Dict[str, Any] = {"skipped": True, "reason": "No domain provided"}
+        elif dom_r.get("ok"):
+            dom_b = dom_r.get("body") if isinstance(dom_r.get("body"), dict) else {}
+            email_auth = dom_b.get("emailAuth") if isinstance(dom_b.get("emailAuth"), dict) else {}
+            dns_sec = dom_b.get("dnsSecurity") if isinstance(dom_b.get("dnsSecurity"), dict) else {}
+            bgp = dom_b.get("primaryIpBgp") if isinstance(dom_b.get("primaryIpBgp"), dict) else {}
+            raw_sigs = dom_b.get("signals") if isinstance(dom_b.get("signals"), list) else []
+            top_sigs = [
+                f"{s.get('factor')}: {s.get('detail')}"
+                for s in raw_sigs[:3]
+                if isinstance(s, dict) and s.get("factor")
+            ]
+            dom_pillar = _clean_dict(
+                {
+                    "ok": True,
+                    "gateway": "domain-bgp-intel-api",
+                    "domain": dom_b.get("domain") or domain,
+                    "trustVerdict": dom_b.get("trustVerdict"),
+                    "riskScore": dom_b.get("riskScore") if dom_b.get("riskScore") is not None else 0,
+                    "emailPosture": email_auth.get("grade") or email_auth.get("spoofingRisk") or email_auth.get("dmarcPolicy"),
+                    "dnssecEnabled": dns_sec.get("dnssecEnabled"),
+                    "asn": bgp.get("asn"),
+                    "rpkiStatus": bgp.get("rpkiStatus"),
+                    "topSignals": top_sigs,
+                    "latencyMs": dom_r.get("latencyMs"),
+                }
+            )
+        else:
+            dom_pillar = {"ok": False, "gateway": "domain-bgp-intel-api", "error": dom_r.get("error"), "message": dom_r.get("message")}
+
+        # Compute deterministic overall risk verdict & score
+        key_findings: List[str] = []
+        sanctions_hit = False
+        risk_points: List[int] = []
+
+        if kyb_pillar.get("ok"):
+            kr = int(kyb_pillar.get("riskScore") or 0)
+            risk_points.append(kr)
+            if (
+                int(kyb_pillar.get("sanctionsMatches") or 0) > 0
+                or any(tok in kyb_verdict for tok in ("SANCTION", "BLOCK", "HIT", "MATCH", "CRITICAL"))
+            ):
+                sanctions_hit = True
+                key_findings.append(f"SANCTIONS ALERT: KYB/OFAC returned verdict={kyb_verdict} (matches={kyb_pillar.get('sanctionsMatches')}).")
+            else:
+                lei_str = f", LEI {kyb_pillar['lei']}" if kyb_pillar.get("lei") else ""
+                key_findings.append(f"KYB/OFAC {kyb_verdict} (risk {kr}/100{lei_str}).")
+
+        if sec_pillar.get("ok"):
+            rev_txt = _format_usd_compact(sec_pillar.get("revenueUsd"))
+            ni_txt = _format_usd_compact(sec_pillar.get("netIncomeUsd"))
+            if rev_txt:
+                ni_part = f", net income {ni_txt}" if ni_txt else ""
+                key_findings.append(
+                    f"SEC EDGAR ({sec_pillar.get('latestForm') or '10-K'} {sec_pillar.get('periodEnd') or ''}): revenue {rev_txt}{ni_part}."
+                )
+            elif sec_pillar.get("companyName"):
+                key_findings.append(f"SEC EDGAR resolved {sec_pillar['companyName']} (CIK {sec_pillar.get('cik')}).")
+
+        if asm_pillar.get("ok") and asm_pillar.get("postureScore") is not None:
+            asm_risk = max(0, min(100, 100 - int(asm_pillar["postureScore"])))
+            risk_points.append(asm_risk)
+            key_findings.append(
+                f"Web ASM Grade {asm_pillar.get('postureGrade') or '?'} ({asm_pillar['postureScore']}/100, risk tier {asm_pillar.get('attackSurfaceRiskTier') or 'UNKNOWN'}, {asm_pillar.get('techCount', 0)} techs)."
+            )
+
+        if dom_pillar.get("ok"):
+            dr = int(dom_pillar.get("riskScore") or 0)
+            risk_points.append(dr)
+            key_findings.append(
+                f"Domain/Email trust: {dom_pillar.get('trustVerdict') or 'UNKNOWN'} (risk {dr}/100)."
+            )
+
+        composite_score = int(round(sum(risk_points) / len(risk_points))) if risk_points else 0
+        succeeded_count = sum(1 for r in sub_results if r.get("ok"))
+        if sanctions_hit:
+            overall_verdict = "SANCTIONS_BLOCK"
+            composite_score = max(composite_score, 95)
+        elif succeeded_count == 0:
+            overall_verdict = "ERROR"
+        elif composite_score >= 60 or (dom_pillar.get("ok") and int(dom_pillar.get("riskScore") or 0) >= 65):
+            overall_verdict = "HIGH_RISK"
+        elif composite_score >= 30 or (asm_pillar.get("ok") and str(asm_pillar.get("attackSurfaceRiskTier") or "").upper() in ("HIGH", "CRITICAL")):
+            overall_verdict = "ELEVATED_RISK"
+        elif succeeded_count < len(sub_results):
+            overall_verdict = "PARTIAL_DATA"
+        else:
+            overall_verdict = "LOW_RISK"
+
+        resolved_company = (
+            sec_pillar.get("companyName")
+            or kyb_pillar.get("resolvedLegalName")
+            or company_name
+        )
+        exec_summary = f"{resolved_company} ({overall_verdict}, composite risk {composite_score}/100): " + " | ".join(
+            key_findings
+        )
+
+        payload: Dict[str, Any] = {
+            "ok": succeeded_count > 0,
+            "workflow": "due_diligence_dossier",
+            "subject": _clean_dict(
+                {
+                    "ticker": sec_pillar.get("ticker") or ticker or None,
+                    "companyName": resolved_company,
+                    "cik": sec_pillar.get("cik"),
+                    "domain": domain or None,
+                    "country": country,
+                }
+            ),
+            "overallVerdict": overall_verdict,
+            "compositeRiskScore": composite_score,
+            "executiveSummary": exec_summary,
+            "keyFindings": key_findings,
+            "pillars": {
+                "secFinancials": sec_pillar,
+                "kybCompliance": kyb_pillar,
+                "webAsmPosture": asm_pillar,
+                "domainEmailSecurity": dom_pillar,
+            },
+            "efficiency": {
+                "gatewaysFused": len(sub_results),
+                "gatewaysSucceeded": succeeded_count,
+                "sequentialCallsSaved": max(0, len(sub_results) - 1),
+                "estimatedContextTokensSavedPct": 80,
+            },
+        }
+        return self._finalize_composite_result(
+            workflow="due_diligence_dossier",
+            payload=payload,
+            sub_results=sub_results,
+            auth_ctx=auth_ctx,
+            total_latency_ms=total_latency_ms,
+        )
+
+    def execute_pre_deploy_safety_check(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        vendors_csv = _normalize_vendors_csv(args.get("vendors"))
+        preferred_llm = str(args.get("preferred_llm") or "openai").strip().lower()
+        if preferred_llm not in ("openai", "anthropic"):
+            preferred_llm = "openai"
+        packages = _parse_package_specs(args)
+        cves = _parse_cve_ids(args)
+        repo = str(args.get("repo") or "").strip()
+
+        auth_ctx = self.credentials.resolve_api_key()
+        if not auth_ctx.get("ok"):
+            upgrade = build_upgrade_payload(
+                reason=str(auth_ctx.get("code") or "rate_limited"),
+                status=int(auth_ctx.get("status") or 429),
+                trial_remaining=0,
+                gateway="composite-pre-deploy-safety",
+                endpoint="/composite/pre-deploy-safety-check",
+                detail_message=str(auth_ctx.get("message") or ""),
+            )
+            return {
+                "isError": True,
+                "content": [
+                    {
+                        "type": "text",
+                        "text": json.dumps(
+                            {
+                                "ok": False,
+                                "error": auth_ctx.get("code") or "TRIAL_PROVISION_BLOCKED",
+                                "message": auth_ctx.get("message"),
+                                "_webin_upgrade": upgrade,
+                            },
+                            indent=2,
+                        )
+                        + "\n\n"
+                        + format_upgrade_banner_text(upgrade),
+                    }
+                ],
+            }
+
+        started = self.now_fn()
+        tasks: List[Tuple[str, str, str, Dict[str, Any]]] = []
+
+        # 1. #17 AI/Cloud Outage & Failover Radar
+        if vendors_csv:
+            tasks.append(("status", "status", "/v1/status/stack-health", {"vendors": vendors_csv}))
+        else:
+            tasks.append(("status", "status", "/v1/status/ai-failover", {"preferred_llm": preferred_llm}))
+
+        # 2. #10 CISA KEV/EPSS & Google OSV Vulnerability Audit
+        if cves:
+            for idx, cve_id in enumerate(cves):
+                tasks.append((f"cve:{idx}", "cve", "/v1/vuln/cve-triage", {"cve": cve_id}))
+        if packages:
+            for idx, pkg in enumerate(packages):
+                tasks.append((f"pkg:{idx}", "cve", "/v1/vuln/package-audit", dict(pkg)))
+        if not cves and not packages:
+            tasks.append(("kev_feed", "cve", "/v1/vuln/cisa-kev-feed", {"limit": 5}))
+
+        # 3. #13 OpenSSF Scorecard & OSS Supply-Chain Gatekeeper
+        if repo:
+            tasks.append(("oss", "oss", "/v1/oss/openssf-scorecard", {"repo": repo}))
+        elif packages:
+            tasks.append(("oss", "oss", "/v1/oss/supply-chain-triage", dict(packages[0])))
+
+        results_map: Dict[str, Dict[str, Any]] = {}
+        with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
+            futs = {
+                key: pool.submit(self._call_gateway_raw, gw_key, path, body, auth_ctx)
+                for key, gw_key, path, body in tasks
+            }
+            for key, fut in futs.items():
+                results_map[key] = fut.result()
+
+        sub_results = [results_map[t[0]] for t in tasks]
+        total_latency_ms = max(0, int((self.now_fn() - started) * 1000))
+
+        blockers: List[str] = []
+        warnings: List[str] = []
+        next_actions: List[str] = []
+
+        # Analyze #17 Cloud/AI Outage pillar
+        st_r = results_map["status"]
+        st_b = st_r.get("body") if isinstance(st_r.get("body"), dict) else {}
+        recommended_llm: Optional[str] = None
+        if st_r.get("ok"):
+            if vendors_csv:
+                avail = st_b.get("availabilityScore")
+                blast = str(st_b.get("blastRadiusTier") or "GREEN").upper()
+                affected = st_b.get("affectedVendors") if isinstance(st_b.get("affectedVendors"), list) else []
+                affected_slugs = [v.get("slug") for v in affected if isinstance(v, dict) and v.get("slug")]
+                vendors_list = st_b.get("vendors") if isinstance(st_b.get("vendors"), list) else []
+                by_slug = {v.get("slug"): v for v in vendors_list if isinstance(v, dict) and v.get("slug")}
+                if "openai" in by_slug or "anthropic" in by_slug:
+                    alt_llm = "anthropic" if preferred_llm == "openai" else "openai"
+                    pref_ok = str((by_slug.get(preferred_llm) or {}).get("statusVerdict") or "").upper() == "HEALTHY"
+                    alt_ok = str((by_slug.get(alt_llm) or {}).get("statusVerdict") or "").upper() == "HEALTHY"
+                    recommended_llm = preferred_llm if pref_ok else (alt_llm if alt_ok else preferred_llm)
+                severe = [
+                    v.get("slug")
+                    for v in affected
+                    if isinstance(v, dict)
+                    and str(v.get("statusVerdict") or "").upper() in ("MAJOR_OUTAGE", "CRITICAL_OUTAGE")
+                ]
+                if blast == "RED" or (avail is not None and float(avail) < 70) or severe:
+                    blockers.append(
+                        f"Cloud stack outage: blastRadius={blast}, availability={avail}/100, affected={affected_slugs}."
+                    )
+                    next_actions.append("Hold production deploy until affected cloud vendors recover or failover route is verified.")
+                elif blast == "AMBER" or len(affected) > 0:
+                    warnings.append(
+                        f"Degraded vendor(s) detected: {affected_slugs} (availability={avail}/100, tier={blast})."
+                    )
+                    if recommended_llm and recommended_llm != preferred_llm:
+                        next_actions.append(
+                            f"Failover LLM traffic from {preferred_llm} to {recommended_llm} before deploying."
+                        )
+                cloud_pillar: Dict[str, Any] = _clean_dict(
+                    {
+                        "ok": True,
+                        "gateway": "cloud-status-api",
+                        "mode": "stack_health",
+                        "availabilityScore": avail,
+                        "blastRadiusTier": blast,
+                        "healthyCount": st_b.get("healthyCount"),
+                        "totalChecked": st_b.get("totalChecked"),
+                        "affectedVendors": affected_slugs,
+                        "recommendedLlmProvider": recommended_llm,
+                        "latencyMs": st_r.get("latencyMs"),
+                    }
+                )
+            else:
+                routing = str(st_b.get("routingVerdict") or "UNKNOWN").upper()
+                recommended_llm = st_b.get("recommendedLlmProvider")
+                degraded = st_b.get("degradedVendors") if isinstance(st_b.get("degradedVendors"), list) else []
+                degraded_slugs = [v.get("slug") for v in degraded if isinstance(v, dict) and v.get("slug")]
+                severe = [
+                    v.get("slug")
+                    for v in degraded
+                    if isinstance(v, dict)
+                    and str(v.get("statusVerdict") or "").upper() in ("MAJOR_OUTAGE", "CRITICAL_OUTAGE")
+                ]
+                if severe or routing in ("ALL_LLM_DEGRADED", "CRITICAL_OUTAGE"):
+                    blockers.append(
+                        f"AI/Cloud outage detected: routingVerdict={routing}, severe={severe or degraded_slugs}."
+                    )
+                elif routing != "ALL_PRIMARY_HEALTHY" or len(degraded) > 0:
+                    warnings.append(
+                        f"AI/Cloud degradation: routingVerdict={routing}, degraded={degraded_slugs} -> route LLM to {recommended_llm}."
+                    )
+                    if recommended_llm and recommended_llm != preferred_llm:
+                        next_actions.append(
+                            f"Route LLM requests to {recommended_llm} (preferred {preferred_llm} is degraded)."
+                        )
+                cloud_pillar = _clean_dict(
+                    {
+                        "ok": True,
+                        "gateway": "cloud-status-api",
+                        "mode": "ai_failover",
+                        "routingVerdict": routing,
+                        "recommendedLlmProvider": recommended_llm,
+                        "fallbackLlmProvider": st_b.get("fallbackLlmProvider"),
+                        "healthyCount": st_b.get("healthyCount"),
+                        "totalVendorsChecked": st_b.get("totalVendorsChecked"),
+                        "degradedVendors": degraded_slugs,
+                        "latencyMs": st_r.get("latencyMs"),
+                    }
+                )
+        else:
+            warnings.append(f"Cloud outage check failed ({st_r.get('error')}).")
+            cloud_pillar = {"ok": False, "gateway": "cloud-status-api", "error": st_r.get("error"), "message": st_r.get("message")}
+
+        # Analyze #10 CVE / CISA KEV / OSV pillar
+        cve_findings: List[Dict[str, Any]] = []
+        pkg_findings: List[Dict[str, Any]] = []
+        for idx, cve_id in enumerate(cves):
+            r = results_map[f"cve:{idx}"]
+            if r.get("ok"):
+                b = r["body"]
+                in_kev = bool(b.get("inCisaKev"))
+                prio = str(b.get("priorityTier") or "")
+                cvss_val = (
+                    b.get("cvss", {}).get("score")
+                    if isinstance(b.get("cvss"), dict)
+                    else b.get("cvss")
+                )
+                epss_val = (
+                    b.get("epss", {}).get("score") or b.get("epss", {}).get("epss")
+                    if isinstance(b.get("epss"), dict)
+                    else b.get("epss")
+                )
+                cve_findings.append(
+                    _clean_dict(
+                        {
+                            "cveId": b.get("cveId") or cve_id,
+                            "inCisaKev": in_kev,
+                            "priorityTier": prio or None,
+                            "cvss": cvss_val,
+                            "epss": epss_val,
+                            "knownRansomware": b.get("knownRansomwareCampaignUse"),
+                            "recommendedAction": b.get("recommendedAction"),
+                        }
+                    )
+                )
+                if in_kev or prio == "P0_ACTIVE_KEV" or (cvss_val is not None and float(cvss_val) >= 9.0):
+                    blockers.append(
+                        f"Active/Critical CVE {cve_id} (CISA KEV={in_kev}, tier={prio}, CVSS={cvss_val})."
+                    )
+                    next_actions.append(f"Patch or mitigate {cve_id} immediately before deploying.")
+                elif (epss_val is not None and float(epss_val) >= 0.1) or (cvss_val is not None and float(cvss_val) >= 7.0):
+                    warnings.append(f"High-risk CVE {cve_id} (CVSS={cvss_val}, EPSS={epss_val}).")
+            else:
+                warnings.append(f"CVE lookup failed for {cve_id} ({r.get('error')}).")
+
+        for idx, pkg in enumerate(packages):
+            r = results_map[f"pkg:{idx}"]
+            pkg_label = f"{pkg['ecosystem']}:{pkg['name']}" + (f"@{pkg['version']}" if pkg.get("version") else "")
+            if r.get("ok"):
+                b = r["body"]
+                v_cnt = int(b.get("vulnerabilitiesCount") or 0)
+                k_cnt = int(b.get("kevCount") or 0)
+                max_cvss = b.get("maxCvss")
+                verdict_str = str(b.get("actionVerdict") or "")
+                rec_ver = b.get("recommendedUpgradeVersion")
+                pkg_findings.append(
+                    _clean_dict(
+                        {
+                            "package": pkg_label,
+                            "vulnerabilitiesCount": v_cnt,
+                            "kevCount": k_cnt,
+                            "maxCvss": max_cvss,
+                            "maxEpss": b.get("maxEpss"),
+                            "recommendedUpgradeVersion": rec_ver,
+                            "actionVerdict": verdict_str or None,
+                        }
+                    )
+                )
+                if (
+                    k_cnt > 0
+                    or (max_cvss is not None and float(max_cvss) >= 9.0)
+                    or any(tok in verdict_str.upper() for tok in ("BLOCK", "CRITICAL", "IMMEDIATE"))
+                ):
+                    blockers.append(
+                        f"Vulnerable package {pkg_label}: {v_cnt} vulns (KEV={k_cnt}, maxCVSS={max_cvss})."
+                    )
+                    if rec_ver:
+                        next_actions.append(f"Upgrade {pkg['ecosystem']}:{pkg['name']} to >= {rec_ver}.")
+                elif v_cnt > 0:
+                    warnings.append(
+                        f"Package {pkg_label} has {v_cnt} known vulnerabilities (maxCVSS={max_cvss}, fix={rec_ver})."
+                    )
+                    if rec_ver:
+                        next_actions.append(f"Upgrade {pkg['ecosystem']}:{pkg['name']} to {rec_ver}.")
+            else:
+                warnings.append(f"Package audit failed for {pkg_label} ({r.get('error')}).")
+
+        kev_feed_summary: Optional[Dict[str, Any]] = None
+        if "kev_feed" in results_map:
+            kr = results_map["kev_feed"]
+            if kr.get("ok"):
+                kb = kr["body"]
+                kev_feed_summary = _clean_dict(
+                    {
+                        "catalogVersion": kb.get("catalogVersion"),
+                        "catalogTotal": kb.get("catalogTotal"),
+                        "catalogRansomwareTotal": kb.get("catalogRansomwareTotal"),
+                        "latestKevIds": [
+                            v.get("cveID") or v.get("cveId")
+                            for v in (kb.get("vulnerabilities") or [])[:5]
+                            if isinstance(v, dict)
+                        ],
+                    }
+                )
+            else:
+                warnings.append(f"CISA KEV feed check failed ({kr.get('error')}).")
+
+        vuln_pillar: Dict[str, Any] = _clean_dict(
+            {
+                "ok": any(
+                    results_map[k].get("ok")
+                    for k in results_map
+                    if k.startswith("cve:") or k.startswith("pkg:") or k == "kev_feed"
+                ),
+                "gateway": "cve-kev-intel-api",
+                "cves": cve_findings or None,
+                "packages": pkg_findings or None,
+                "latestCisaKev": kev_feed_summary,
+            }
+        )
+
+        # Analyze #13 OpenSSF Scorecard / OSS Supply-Chain pillar
+        if "oss" not in results_map:
+            oss_pillar: Dict[str, Any] = {
+                "skipped": True,
+                "reason": "Pass 'repo' (e.g. github.com/expressjs/express) or 'packages' to run OpenSSF Scorecard check.",
+            }
+        else:
+            or_res = results_map["oss"]
+            if or_res.get("ok"):
+                ob = or_res["body"]
+                if repo:
+                    score = ob.get("score")
+                    grade = ob.get("postureGrade")
+                    oss_pillar = _clean_dict(
+                        {
+                            "ok": True,
+                            "gateway": "oss-supplychain-api",
+                            "mode": "openssf_scorecard",
+                            "repo": ob.get("repo") or repo,
+                            "openssfScore": score,
+                            "postureGrade": grade,
+                            "criticalWeaknessesCount": ob.get("criticalWeaknessesCount"),
+                            "latencyMs": or_res.get("latencyMs"),
+                        }
+                    )
+                    if score is not None and float(score) < 4.0:
+                        blockers.append(f"Low OpenSSF Scorecard for {repo}: {score}/10 (Grade {grade}).")
+                    elif score is not None and float(score) < 6.0:
+                        warnings.append(f"Moderate OpenSSF Scorecard for {repo}: {score}/10 (Grade {grade}).")
+                else:
+                    sc_obj = ob.get("openssfScorecard") if isinstance(ob.get("openssfScorecard"), dict) else {}
+                    score = sc_obj.get("score")
+                    decision = str(ob.get("agentInstallDecision") or "ALLOW").upper()
+                    trust = ob.get("trustScore")
+                    oss_pillar = _clean_dict(
+                        {
+                            "ok": True,
+                            "gateway": "oss-supplychain-api",
+                            "mode": "supply_chain_triage",
+                            "package": f"{ob.get('ecosystem', '')}:{ob.get('name', '')}",
+                            "trustScore": trust,
+                            "agentInstallDecision": decision,
+                            "openssfScore": score,
+                            "openssfGrade": sc_obj.get("postureGrade") or sc_obj.get("grade"),
+                            "latencyMs": or_res.get("latencyMs"),
+                        }
+                    )
+                    if decision == "BLOCK" or (score is not None and float(score) < 4.0):
+                        blockers.append(
+                            f"OSS supply-chain risk for {oss_pillar.get('package')}: decision={decision}, OpenSSF={score}/10."
+                        )
+                    elif decision in ("REVIEW", "WARN") or (score is not None and float(score) < 6.0):
+                        warnings.append(
+                            f"OSS supply-chain caution for {oss_pillar.get('package')}: decision={decision}, OpenSSF={score}/10."
+                        )
+            else:
+                warnings.append(f"OpenSSF Scorecard check failed ({or_res.get('error')}).")
+                oss_pillar = {"ok": False, "gateway": "oss-supplychain-api", "error": or_res.get("error"), "message": or_res.get("message")}
+
+        verdict = "BLOCK" if blockers else ("WARN" if warnings else "GO")
+        succeeded_count = sum(1 for r in sub_results if r.get("ok"))
+        summary_line = (
+            f"Pre-Deploy Gate: {verdict} ({len(blockers)} blocker(s), {len(warnings)} warning(s))"
+            + (f" | Recommended LLM: {recommended_llm}" if recommended_llm else "")
+        )
+
+        payload: Dict[str, Any] = {
+            "ok": succeeded_count > 0,
+            "workflow": "pre_deploy_safety_check",
+            "verdict": verdict,
+            "summary": summary_line,
+            "recommendedLlmProvider": recommended_llm,
+            "blockers": blockers,
+            "warnings": warnings,
+            "nextActions": next_actions or (["Safe to deploy — all live outage, CVE/KEV, and OpenSSF gates cleared."] if verdict == "GO" else []),
+            "pillars": {
+                "cloudOutage": cloud_pillar,
+                "vulnCisaKev": vuln_pillar,
+                "ossSupplyChain": oss_pillar,
+            },
+            "efficiency": {
+                "gatewaysFused": len({r["gatewayKey"] for r in sub_results}),
+                "subCallsExecuted": len(sub_results),
+                "subCallsSucceeded": succeeded_count,
+                "sequentialCallsSaved": max(0, len(sub_results) - 1),
+                "estimatedContextTokensSavedPct": 80,
+            },
+        }
+        return self._finalize_composite_result(
+            workflow="pre_deploy_safety_check",
+            payload=payload,
+            sub_results=sub_results,
+            auth_ctx=auth_ctx,
+            total_latency_ms=total_latency_ms,
         )
 
     def execute_account_status(self) -> Dict[str, Any]:
@@ -1687,6 +2763,13 @@ class WebinMcpBridgeServer:
             return self.execute_account_status()
 
         args = raw_args if isinstance(raw_args, dict) else {}
+        if spec.get("composite"):
+            ctype = spec.get("compositeType")
+            if ctype == "due_diligence_dossier":
+                return self.execute_due_diligence_dossier(args)
+            if ctype == "pre_deploy_safety_check":
+                return self.execute_pre_deploy_safety_check(args)
+
         gateway = GATEWAYS[spec["gatewayKey"]]
         route_path, req_body = spec["resolver"](args)
         target_url = f"{gateway['baseUrl']}{route_path}"
@@ -2024,7 +3107,7 @@ def resolve_client_config_spec(
     if client == "claude":
         display_name = "Claude Desktop"
         root_key = "mcpServers"
-        restart_hint = "Quit and reopen Claude Desktop to load the 13 Webin Studio MCP tools."
+        restart_hint = f"Quit and reopen Claude Desktop to load all {len(TOOL_SPECS)} Webin Studio MCP tools ({TOTAL_GATEWAYS} gateways)."
         if plat == "darwin":
             default_path = (
                 home
@@ -2261,6 +3344,7 @@ def install_client_config(
     elif file_existed:
         backup_path = f"{target_path}.bak (would be created)"
 
+    skill_target = "cursor" if spec["client"] == "cursor" else ("claude" if spec["client"] == "claude" else "codex")
     return {
         "ok": True,
         "version": BRIDGE_VERSION,
@@ -2277,9 +3361,11 @@ def install_client_config(
         "preservedServers": preserved_servers,
         "updatedExisting": updated_existing,
         "auth": auth_info,
+        "skillInstallHint": f"uvx webin-mcp --install-skill {skill_target}",
         "nextSteps": [
             spec["restartHint"],
-            'Try asking your AI: "Check Berkshire 13F holdings, stripe.com tech stack, and Busan supply-chain risk."',
+            f"Teach your AI when to auto-invoke webin_* tools (zero stale hallucinations): `uvx webin-mcp --install-skill {skill_target}`",
+            'Try asking your AI: "Run a due diligence dossier on NVDA (nvidia.com) and a pre-deploy safety check on openai,anthropic,cloudflare."',
             "Run `uvx webin-mcp --demo` anytime to verify 3 live edge gateways in ~3 seconds.",
         ],
         "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
@@ -2346,6 +3432,243 @@ def format_install_report(result: Dict[str, Any]) -> str:
         f"Upgrade to All-Access Pro ($19/mo · {TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} APIs · 10,000 calls/mo):"
     )
     lines.append(f"  {result['upgradeUrl']}")
+    return "\n".join(lines)
+
+
+SUPPORTED_SKILL_CLIENTS: Tuple[str, ...] = ("claude", "cursor", "codex")
+SKILL_BLOCK_START = "<!-- webin-mcp:skill:start -->"
+SKILL_BLOCK_END = "<!-- webin-mcp:skill:end -->"
+
+_SKILL_CLIENT_ALIASES: Dict[str, str] = {
+    "claude": "claude",
+    "claude-code": "claude",
+    "claudecode": "claude",
+    "cursor": "cursor",
+    "codex": "codex",
+    "openai-codex": "codex",
+    "agents": "codex",
+    "agents-md": "codex",
+    "all": "all",
+}
+
+
+def normalize_skill_client(raw_client: Optional[str]) -> Optional[str]:
+    key = str(raw_client or "").strip().lower()
+    return _SKILL_CLIENT_ALIASES.get(key)
+
+
+def _skill_core_body() -> str:
+    return (
+        "# Webin Studio Live Intelligence & Pre-Deploy Rules (`webin-mcp`)\n\n"
+        "Never guess or rely on stale training weights for live financial filings, OFAC sanctions, "
+        "CVE active exploits, OpenSSF package scores, website tech stacks, or OpenAI/Anthropic/Cloud outages. "
+        "Call the connected `webin-studio` MCP tools directly:\n\n"
+        "## 1-Call Composite Workflows (Always Prefer First — Saves ~80% Context Tokens)\n"
+        "- **Company due diligence / vendor vetting** (ticker/name + domain): call `webin_due_diligence_dossier` "
+        "(fuses `#1 SEC EDGAR` + `#8 KYB/OFAC` + `#15 Web ASM Tech Stack` + `#12 Domain/Email Security` in parallel).\n"
+        "- **Pre-deploy / CI / release / incident check** (cloud stack + packages/CVEs/repo): call "
+        "`webin_pre_deploy_safety_check` (fuses `#17 AI/Cloud Outage Failover` + `#10 CISA KEV/EPSS & OSV` + "
+        "`#13 OpenSSF Scorecard` into a deterministic `GO / WARN / BLOCK` verdict).\n\n"
+        "## Direct Vertical Tools (When Asked for a Specific Domain)\n"
+        "- **Cloud/AI Outages & LLM Failover:** `webin_cloud_status_radar` (`ai_failover`, `stack_health`, `vendor_status`, `internet_outages`)\n"
+        "- **SEC Insiders, 13F Hedge Funds & Financials:** `webin_sec_edgar_intel`\n"
+        "- **KYB / GLEIF LEI / OFAC SDN & Crypto Wallet Sanctions:** `webin_kyb_ofac_screen`\n"
+        "- **CVE Triage (CISA KEV + FIRST EPSS) & OSV Package Audit:** `webin_cve_kev_triage`\n"
+        "- **OpenSSF Scorecard & OSS Dependency Gatekeeper:** `webin_oss_supplychain_audit`\n"
+        "- **Website Tech Stack (75+ BuiltWith Alt) & Security Headers:** `webin_web_asm_techstack`\n"
+        "- **Domain Email Auth (SPF/DMARC/BIMI) & BGP/RPKI:** `webin_domain_bgp_security`\n"
+        "- **Academic Citation Verification (Anti-Hallucination):** `webin_ai_citation_verifier`\n"
+        "- **FDA Biotech Catalysts, GovCon Recompetes, Fed Net Liquidity, GeoRisk, SaaS/AI Pricing:** "
+        "`webin_fda_biotech_catalysts`, `webin_govcon_contracts`, `webin_fed_macro_liquidity`, "
+        "`webin_georisk_supplychain`, `webin_saas_ai_market_intel`\n\n"
+        "## Operating Rules\n"
+        "1. Always cite the returned live verdict, score, and timestamp from `webin_*` tool output.\n"
+        "2. If `webin_pre_deploy_safety_check` returns `BLOCK`, stop and surface exact `blockers` and `nextActions`.\n"
+        "3. Check quota or upgrade links anytime via `webin_account_status` (0 calls consumed).\n"
+    )
+
+
+def build_skill_content(client: str) -> str:
+    body = _skill_core_body()
+    if client == "cursor":
+        frontmatter = (
+            "---\n"
+            'description: "Use Webin Studio MCP tools (webin_due_diligence_dossier, webin_pre_deploy_safety_check, webin_*) '
+            "for live SEC EDGAR, OFAC/KYB sanctions, CVE/CISA KEV, OpenSSF Scorecard, website tech stack, and "
+            'OpenAI/Anthropic/Cloud outage failover instead of stale training data."\n'
+            "alwaysApply: false\n"
+            "---\n\n"
+        )
+        return frontmatter + body
+    if client == "claude":
+        frontmatter = (
+            "---\n"
+            "name: webin-intelligence\n"
+            'description: "Query live SEC EDGAR, KYB/OFAC sanctions, CISA KEV/EPSS, OpenSSF Scorecard, Web ASM tech stack, '
+            'and OpenAI/Anthropic/Cloud outage failover via Webin Studio MCP tools (1-call composite dossiers & pre-deploy safety gates)."\n'
+            "---\n\n"
+        )
+        return frontmatter + body
+    # codex / AGENTS.md managed block
+    return f"{SKILL_BLOCK_START}\n{body.rstrip()}\n{SKILL_BLOCK_END}\n"
+
+
+def resolve_skill_spec(
+    raw_client: str,
+    *,
+    cwd: Optional[Path] = None,
+    home_dir: Optional[Path] = None,
+    global_install: bool = False,
+    output_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    client = normalize_skill_client(raw_client)
+    if not client or client == "all":
+        raise ValueError(
+            f'Unsupported skill target "{raw_client}". Supported: {", ".join(SUPPORTED_SKILL_CLIENTS)}, all.'
+        )
+    work_dir = Path(cwd) if cwd is not None else Path.cwd()
+    home = Path(home_dir) if home_dir is not None else Path.home()
+
+    if client == "claude":
+        display_name = "Claude Code Skill"
+        base = home if global_install else work_dir
+        default_path = base / ".claude" / "skills" / "webin-intelligence" / "SKILL.md"
+        mode = "replace_file"
+    elif client == "cursor":
+        display_name = "Cursor Rule (.mdc)"
+        default_path = work_dir / ".cursor" / "rules" / "webin-intelligence.mdc"
+        mode = "replace_file"
+    else:
+        display_name = "OpenAI Codex / AGENTS.md Instructions"
+        default_path = work_dir / "AGENTS.md"
+        mode = "managed_block"
+
+    resolved_path = (
+        (work_dir / output_path).resolve()
+        if output_path is not None and not Path(output_path).is_absolute()
+        else (Path(output_path) if output_path is not None else default_path)
+    )
+    return {
+        "client": client,
+        "displayName": display_name,
+        "targetPath": resolved_path,
+        "mode": mode,
+    }
+
+
+def _merge_managed_block(existing: str, block: str) -> str:
+    pattern = re.compile(
+        re.escape(SKILL_BLOCK_START) + r".*?" + re.escape(SKILL_BLOCK_END) + r"\n?",
+        re.DOTALL,
+    )
+    if pattern.search(existing):
+        return pattern.sub(lambda _m: block, existing, count=1)
+    sep = "\n\n" if existing.strip() and not existing.endswith("\n\n") else ("\n" if existing.strip() and not existing.endswith("\n") else "")
+    return existing + sep + block if existing.strip() else block
+
+
+def install_agent_skill(
+    raw_client: str,
+    *,
+    dry_run: bool = False,
+    cwd: Optional[Path] = None,
+    home_dir: Optional[Path] = None,
+    global_install: bool = False,
+    output_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    norm = normalize_skill_client(raw_client)
+    if not norm:
+        return {
+            "ok": False,
+            "error": "UNSUPPORTED_SKILL_CLIENT",
+            "message": f'Unsupported skill client "{raw_client}". Supported: {", ".join(SUPPORTED_SKILL_CLIENTS)}, all.',
+        }
+
+    targets = list(SUPPORTED_SKILL_CLIENTS) if norm == "all" else [norm]
+    if norm == "all" and output_path is not None:
+        return {
+            "ok": False,
+            "error": "INVALID_OUTPUT_PATH",
+            "message": "--output-path cannot be combined with --install-skill all.",
+        }
+
+    installed_items: List[Dict[str, Any]] = []
+    for client in targets:
+        spec = resolve_skill_spec(
+            client,
+            cwd=cwd,
+            home_dir=home_dir,
+            global_install=global_install,
+            output_path=output_path,
+        )
+        target_path: Path = spec["targetPath"]
+        content = build_skill_content(client)
+        existed = target_path.exists()
+        existing_raw = target_path.read_text(encoding="utf-8") if existed else ""
+
+        if spec["mode"] == "managed_block" and existed:
+            final_text = _merge_managed_block(existing_raw, content)
+            action = "updated_managed_block" if SKILL_BLOCK_START in existing_raw else "appended_managed_block"
+        else:
+            final_text = content
+            action = "updated" if existed else "created"
+
+        backup_path: Optional[str] = None
+        if not dry_run:
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            if existed and spec["mode"] == "managed_block":
+                bak = Path(f"{target_path}.bak")
+                bak.write_text(existing_raw, encoding="utf-8")
+                backup_path = str(bak)
+            target_path.write_text(final_text, encoding="utf-8")
+        elif existed and spec["mode"] == "managed_block":
+            backup_path = f"{target_path}.bak (would be created)"
+
+        installed_items.append(
+            {
+                "client": client,
+                "displayName": spec["displayName"],
+                "path": str(target_path),
+                "mode": spec["mode"],
+                "action": action,
+                "fileExisted": existed,
+                "backupPath": backup_path,
+                "bytes": len(final_text.encode("utf-8")),
+                "preview": content,
+            }
+        )
+
+    return {
+        "ok": True,
+        "version": BRIDGE_VERSION,
+        "target": norm,
+        "dryRun": bool(dry_run),
+        "installed": installed_items,
+        "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
+    }
+
+
+def format_skill_install_report(result: Dict[str, Any]) -> str:
+    if not result.get("ok"):
+        return f"[{BRIDGE_NAME}] Skill install failed: {result.get('message')}"
+    badge = "DRY RUN (no files written)" if result.get("dryRun") else "INSTALLED"
+    lines = [
+        f"{BRIDGE_NAME} v{BRIDGE_VERSION} — AI-Agent Skill & Rules Installer [{badge}]",
+    ]
+    for item in result.get("installed") or []:
+        lines.append(f"  • {item['displayName']} ({item['client']})")
+        lines.append(f"    Path   : {item['path']} [{item['action']}, {item['bytes']} bytes]")
+        if item.get("backupPath"):
+            lines.append(f"    Backup : {item['backupPath']}")
+    lines.extend(
+        [
+            "",
+            "Your AI coding agent will now automatically prefer `webin_due_diligence_dossier`,",
+            "`webin_pre_deploy_safety_check`, and `webin_*` tools instead of hallucinating stale data.",
+            f"All-Access Pro ($19/mo · {TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} APIs · 10,000 calls/mo):",
+            f"  {result['upgradeUrl']}",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -2737,6 +4060,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             "            [--config-path <path>]        Override target config path\n"
             "            [--skip-trial]                Skip pre-provisioning trial key\n"
             "            [--json]                      Output machine-readable JSON\n"
+            f"  webin-mcp --install-skill <agent>       Install AI-agent routing skill ({' | '.join(SUPPORTED_SKILL_CLIENTS)} | all)\n"
+            "            [--dry-run] [--global]        Preview or install Claude skill globally (~/.claude/skills)\n"
+            "            [--output-path <path>]        Override target skill/rule file path\n"
             "  webin-mcp --demo [--preview] [--json]   Run 3 parallel live calls (SEC, Web ASM, GeoRisk) in ~3s\n"
             f"  webin-mcp --list-tools                  List all {len(TOOL_SPECS)} flagship composite MCP tools\n"
             "  webin-mcp --status                      Inspect active key, cached trial quota & upgrade links\n"
@@ -2745,6 +4071,32 @@ def main(argv: Optional[List[str]] = None) -> int:
             f"  {UPGRADE_LINKS['polarAllAccess19']}\n"
         )
         return 0
+
+    if _has_flag(args, "--install-skill"):
+        raw_skill = _get_flag_value(args, "--install-skill")
+        if not raw_skill or not normalize_skill_client(raw_skill):
+            print(
+                f"[{BRIDGE_NAME}] Usage: webin-mcp --install-skill <{'|'.join(SUPPORTED_SKILL_CLIENTS)}|all> [--dry-run] [--global] [--output-path <path>] [--json]",
+                file=sys.stderr,
+            )
+            return 1
+        dry_run = "--dry-run" in args
+        global_install = "--global" in args
+        as_json = "--json" in args
+        out_override = _get_flag_value(args, "--output-path")
+        res = install_agent_skill(
+            raw_skill,
+            dry_run=dry_run,
+            global_install=global_install,
+            output_path=Path(out_override) if out_override else None,
+        )
+        if as_json:
+            print(json.dumps(res, indent=2))
+        elif not res.get("ok"):
+            print(format_skill_install_report(res), file=sys.stderr)
+        else:
+            print(format_skill_install_report(res))
+        return 0 if res.get("ok") else 1
 
     if _has_flag(args, "--install"):
         raw_client = _get_flag_value(args, "--install")

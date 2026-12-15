@@ -24,7 +24,10 @@ import {
 import { CredentialManager, maskApiKey, parseTrialExpiryMs } from "../src/credentials.mjs";
 import { formatDemoReport, runLiveDemo } from "../src/demo.mjs";
 import {
+  SKILL_BLOCK_START,
   formatInstallReport,
+  formatSkillInstallReport,
+  installAgentSkill,
   installClientConfig,
   resolveClientConfigSpec,
 } from "../src/installer.mjs";
@@ -58,13 +61,16 @@ function makeFakeResponse(body, { status = 200, headers = {} } = {}) {
 }
 
 describe("Catalog & Tool Metadata", () => {
-  it("covers all 13 live gateways and 118 paid APIs with 14 read-only MCP tools", () => {
+  it("covers all 13 live gateways and 118 paid APIs with 16 read-only MCP tools", () => {
     assert.equal(TOTAL_GATEWAYS, 13);
     assert.equal(TOTAL_PAID_APIS, 118);
 
     const tools = getMcpToolsList();
-    assert.ok(tools.length >= 13, `Expected >=13 tools, got ${tools.length}`);
-    assert.equal(tools.length, 14);
+    assert.ok(tools.length >= 15, `Expected >=15 tools, got ${tools.length}`);
+    assert.equal(tools.length, 16);
+    const toolNames = new Set(tools.map((t) => t.name));
+    assert.ok(toolNames.has("webin_due_diligence_dossier"));
+    assert.ok(toolNames.has("webin_pre_deploy_safety_check"));
 
     const coveredGateways = new Set(
       TOOL_SPECS.filter((t) => t.gatewayKey).map((t) => t.gatewayKey)
@@ -252,7 +258,7 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
       assert.deepEqual(pingResp.result, {});
 
       const listResp = await srv.handleMessage({ jsonrpc: "2.0", id: 3, method: "tools/list" });
-      assert.equal(listResp.result.tools.length, 14);
+      assert.equal(listResp.result.tools.length, 16);
 
       const statusResp = await srv.handleMessage({
         jsonrpc: "2.0",
@@ -422,34 +428,34 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
     await received;
     assert.equal(lines[0].id, 1);
     assert.equal(lines[0].result.serverInfo.name, "webin-mcp");
-    assert.equal(lines[0].result.serverInfo.version, "1.2.0");
+    assert.equal(lines[0].result.serverInfo.version, "1.3.0");
     assert.equal(lines[1].id, 2);
     assert.deepEqual(lines[1].result, {});
     assert.equal(lines[2].id, 3);
-    assert.equal(lines[2].result.tools.length, 14);
+    assert.equal(lines[2].result.tools.length, 16);
     assert.equal(stderr.trim(), "");
   });
 });
 
-describe("v1.2.0 IDE Auto-Installer (--install) & Live Demo (--demo)", () => {
-  it("bumps version to 1.2.0 consistently across catalog, package.json, pyproject.toml & CLI", () => {
-    assert.equal(BRIDGE_VERSION, "1.2.0");
+describe("v1.3.0 IDE Auto-Installer (--install), Live Demo (--demo), Composite Tools & Skills (--install-skill)", () => {
+  it("bumps version to 1.3.0 consistently across catalog, package.json, pyproject.toml & CLI", () => {
+    assert.equal(BRIDGE_VERSION, "1.3.0");
     const pkg = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")
     );
-    assert.equal(pkg.version, "1.2.0");
+    assert.equal(pkg.version, "1.3.0");
     const pyproj = fs.readFileSync(
       path.resolve(__dirname, "..", "pyproject.toml"),
       "utf8"
     );
-    assert.ok(pyproj.includes('version = "1.2.0"'));
+    assert.ok(pyproj.includes('version = "1.3.0"'));
 
     const cli = spawnSync(process.execPath, [BIN_PATH, "--version"], {
       encoding: "utf8",
       timeout: 10_000,
     });
     assert.equal(cli.status, 0);
-    assert.ok(cli.stdout.includes("webin-mcp 1.2.0"));
+    assert.ok(cli.stdout.includes("webin-mcp 1.3.0"));
   });
 
   it("supports --install <client> --dry-run across claude (mac/win/linux), cursor, windsurf, vscode", async () => {
@@ -706,6 +712,192 @@ describe("v1.2.0 IDE Auto-Installer (--install) & Live Demo (--demo)", () => {
       assert.equal(fallbackRes.ok, true);
       assert.equal(fallbackRes.auth.mode, "free_preview_fallback");
       assert.ok(fallbackRes.calls.every((c) => c.mode === "preview"));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("executes composite webin_due_diligence_dossier & webin_pre_deploy_safety_check (GO / WARN / BLOCK)", async () => {
+    const { dir, file } = makeTempCredPath();
+    try {
+      const futureSec = Math.floor(Date.now() / 1000) + 86400;
+      const trialKey = `WEBIN_TRIAL_${futureSec}_1234abcd_0123456789abcdef`;
+      const called = [];
+
+      const dossierSrv = new WebinMcpBridgeServer({
+        env: { WEBIN_API_KEY: trialKey },
+        credentialsPath: file,
+        fetchImpl: async (url) => {
+          called.push(url);
+          if (url.includes("/v1/sec/financials")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                ticker: "NVDA",
+                cik: "0001045810",
+                companyName: "NVIDIA CORP",
+                latest: { form: "10-K", periodEnd: "2026-01-25", revenueUsd: 215938000000, netIncomeUsd: 120067000000 },
+              },
+              { headers: { "x-webin-trial-remaining": "20" } }
+            );
+          }
+          if (url.includes("/v1/kyb/screen-entity")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                verdict: "CLEAR",
+                riskScore: 0,
+                subject: { resolvedLegalName: "NVIDIA CORPORATION", lei: "549300S4KLFTLO7GSQ80" },
+                sanctionsScreening: { matchCount: 0 },
+              },
+              { headers: { "x-webin-trial-remaining": "19" } }
+            );
+          }
+          if (url.includes("/v1/asm/site-dossier")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                domain: "nvidia.com",
+                postureScore: 70,
+                postureGrade: "B",
+                attackSurfaceRiskTier: "LOW",
+                techStackSummary: { techCount: 4, technologies: [{ name: "Cloudflare" }] },
+              },
+              { headers: { "x-webin-trial-remaining": "18" } }
+            );
+          }
+          if (url.includes("/v1/net/domain-risk-triage")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                domain: "nvidia.com",
+                trustVerdict: "ESTABLISHED_TRUSTED",
+                riskScore: 0,
+                emailAuth: { grade: "A" },
+              },
+              { headers: { "x-webin-trial-remaining": "17" } }
+            );
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        },
+      });
+
+      const dResp = await dossierSrv.executeToolCall("webin_due_diligence_dossier", {
+        ticker: "NVDA",
+        domain: "nvidia.com",
+      });
+      assert.equal(dResp.isError, false);
+      assert.equal(called.length, 4);
+      const dData = JSON.parse(dResp.content[0].text);
+      assert.equal(dData.overallVerdict, "LOW_RISK");
+      assert.equal(dData.efficiency.gatewaysFused, 4);
+      assert.ok(dData.executiveSummary.includes("$215.94B"));
+
+      // Pre-deploy BLOCK on active CISA KEV + WARN on OpenAI MINOR_OUTAGE
+      const preSrv = new WebinMcpBridgeServer({
+        env: { WEBIN_API_KEY: trialKey },
+        credentialsPath: file,
+        fetchImpl: async (url) => {
+          if (url.includes("/v1/status/stack-health")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                availabilityScore: 92,
+                blastRadiusTier: "AMBER",
+                healthyCount: 4,
+                totalChecked: 6,
+                affectedVendors: [{ slug: "openai", statusVerdict: "MINOR_OUTAGE" }],
+                vendors: [
+                  { slug: "openai", statusVerdict: "MINOR_OUTAGE" },
+                  { slug: "anthropic", statusVerdict: "HEALTHY" },
+                ],
+              },
+              { headers: { "x-webin-trial-remaining": "15" } }
+            );
+          }
+          if (url.includes("/v1/vuln/cve-triage")) {
+            return makeFakeResponse(
+              {
+                ok: true,
+                cveId: "CVE-2021-44228",
+                inCisaKev: true,
+                priorityTier: "P0_ACTIVE_KEV",
+                cvss: { score: 10.0 },
+              },
+              { headers: { "x-webin-trial-remaining": "14" } }
+            );
+          }
+          if (url.includes("/v1/oss/openssf-scorecard")) {
+            return makeFakeResponse(
+              { ok: true, repo: "github.com/expressjs/express", score: 8.9, postureGrade: "A" },
+              { headers: { "x-webin-trial-remaining": "13" } }
+            );
+          }
+          throw new Error(`Unexpected pre-deploy URL: ${url}`);
+        },
+      });
+
+      const preResp = await preSrv.executeToolCall("webin_pre_deploy_safety_check", {
+        vendors: "openai,anthropic,cloudflare",
+        preferred_llm: "openai",
+        cves: ["CVE-2021-44228"],
+        repo: "github.com/expressjs/express",
+      });
+      assert.equal(preResp.isError, false);
+      const preData = JSON.parse(preResp.content[0].text);
+      assert.equal(preData.verdict, "BLOCK");
+      assert.equal(preData.recommendedLlmProvider, "anthropic");
+      assert.ok(preData.blockers.some((b) => b.includes("CVE-2021-44228")));
+      assert.equal(preData.efficiency.gatewaysFused, 3);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("installs AI-agent skills (--install-skill claude|cursor|codex|all) non-destructively & adds hint in --install", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "webin-skill-test-"));
+    try {
+      const cwd = path.join(tmpDir, "repo");
+      const homeDir = path.join(tmpDir, "home");
+      fs.mkdirSync(cwd, { recursive: true });
+      fs.mkdirSync(homeDir, { recursive: true });
+
+      const dry = installAgentSkill({ client: "all", dryRun: true, cwd, homeDir });
+      assert.equal(dry.ok, true);
+      assert.equal(dry.installed.length, 3);
+      assert.equal(fs.existsSync(path.join(cwd, ".cursor", "rules", "webin-intelligence.mdc")), false);
+      assert.ok(formatSkillInstallReport(dry).includes("DRY RUN"));
+
+      const agentsPath = path.join(cwd, "AGENTS.md");
+      fs.writeFileSync(agentsPath, "# Custom Rules\n- Always run npm test.\n", "utf8");
+
+      const real = installAgentSkill({ client: "all", dryRun: false, cwd, homeDir });
+      assert.equal(real.ok, true);
+      assert.ok(fs.existsSync(path.join(cwd, ".claude", "skills", "webin-intelligence", "SKILL.md")));
+      assert.ok(fs.existsSync(path.join(cwd, ".cursor", "rules", "webin-intelligence.mdc")));
+      assert.ok(fs.existsSync(`${agentsPath}.bak`));
+      const mergedAgents = fs.readFileSync(agentsPath, "utf8");
+      assert.ok(mergedAgents.includes("# Custom Rules"));
+      assert.ok(mergedAgents.includes(SKILL_BLOCK_START));
+
+      const second = installAgentSkill({ client: "codex", dryRun: false, cwd, homeDir });
+      assert.equal(second.installed[0].action, "updated_managed_block");
+      const mergedAgain = fs.readFileSync(agentsPath, "utf8");
+      assert.equal(mergedAgain.split(SKILL_BLOCK_START).length - 1, 1);
+
+      const inst = await installClientConfig({ client: "claude", dryRun: true, cwd, homeDir, env: {} });
+      assert.equal(inst.skillInstallHint, "uvx webin-mcp --install-skill claude");
+      assert.ok(formatInstallReport(inst).includes("--install-skill claude"));
+
+      const cli = spawnSync(
+        process.execPath,
+        [BIN_PATH, "--install-skill", "cursor", "--dry-run", "--json"],
+        { encoding: "utf8", timeout: 10_000 }
+      );
+      assert.equal(cli.status, 0);
+      const parsed = JSON.parse(cli.stdout);
+      assert.equal(parsed.ok, true);
+      assert.equal(parsed.target, "cursor");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

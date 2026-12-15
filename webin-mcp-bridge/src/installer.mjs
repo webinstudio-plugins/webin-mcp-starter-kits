@@ -67,7 +67,7 @@ export function resolveClientConfigSpec(
   if (client === "claude") {
     displayName = "Claude Desktop";
     rootKey = "mcpServers";
-    restartHint = "Quit and reopen Claude Desktop to load the 13 Webin Studio MCP tools.";
+    restartHint = `Quit and reopen Claude Desktop to load all 16 Webin Studio MCP tools (${TOTAL_GATEWAYS} gateways).`;
     if (platform === "darwin") {
       defaultPath = path.join(
         homeDir,
@@ -320,6 +320,9 @@ export async function installClientConfig({
     backupPath = `${spec.configPath}.bak (would be created)`;
   }
 
+  const skillTarget =
+    spec.client === "cursor" ? "cursor" : spec.client === "claude" ? "claude" : "codex";
+
   return {
     ok: true,
     version: BRIDGE_VERSION,
@@ -336,9 +339,11 @@ export async function installClientConfig({
     preservedServers,
     updatedExisting,
     auth: authInfo,
+    skillInstallHint: `uvx webin-mcp --install-skill ${skillTarget}`,
     nextSteps: [
       spec.restartHint,
-      'Try asking your AI: "Check Berkshire 13F holdings, stripe.com tech stack, and Busan supply-chain risk."',
+      `Teach your AI when to auto-invoke webin_* tools (zero stale hallucinations): \`uvx webin-mcp --install-skill ${skillTarget}\``,
+      'Try asking your AI: "Run a due diligence dossier on NVDA (nvidia.com) and a pre-deploy safety check on openai,anthropic,cloudflare."',
       "Run `uvx webin-mcp --demo` anytime to verify 3 live edge gateways in ~3 seconds.",
     ],
     upgradeUrl: UPGRADE_LINKS.polarAllAccess19,
@@ -408,6 +413,238 @@ export function formatInstallReport(result) {
   lines.push("");
   lines.push(
     `Upgrade to All-Access Pro ($19/mo · ${TOTAL_GATEWAYS} gateways · ${TOTAL_PAID_APIS} APIs · 10,000 calls/mo):`
+  );
+  lines.push(`  ${result.upgradeUrl}`);
+  return lines.join("\n");
+}
+
+export const SUPPORTED_SKILL_CLIENTS = ["claude", "cursor", "codex"];
+export const SKILL_BLOCK_START = "<!-- webin-mcp:skill:start -->";
+export const SKILL_BLOCK_END = "<!-- webin-mcp:skill:end -->";
+
+const SKILL_CLIENT_ALIASES = {
+  claude: "claude",
+  "claude-code": "claude",
+  claudecode: "claude",
+  cursor: "cursor",
+  codex: "codex",
+  "openai-codex": "codex",
+  agents: "codex",
+  "agents-md": "codex",
+  all: "all",
+};
+
+export function normalizeSkillClient(rawClient) {
+  const key = String(rawClient || "")
+    .trim()
+    .toLowerCase();
+  return SKILL_CLIENT_ALIASES[key] || null;
+}
+
+function skillCoreBody() {
+  return (
+    "# Webin Studio Live Intelligence & Pre-Deploy Rules (`webin-mcp`)\n\n" +
+    "Never guess or rely on stale training weights for live financial filings, OFAC sanctions, " +
+    "CVE active exploits, OpenSSF package scores, website tech stacks, or OpenAI/Anthropic/Cloud outages. " +
+    "Call the connected `webin-studio` MCP tools directly:\n\n" +
+    "## 1-Call Composite Workflows (Always Prefer First — Saves ~80% Context Tokens)\n" +
+    "- **Company due diligence / vendor vetting** (ticker/name + domain): call `webin_due_diligence_dossier` " +
+    "(fuses `#1 SEC EDGAR` + `#8 KYB/OFAC` + `#15 Web ASM Tech Stack` + `#12 Domain/Email Security` in parallel).\n" +
+    "- **Pre-deploy / CI / release / incident check** (cloud stack + packages/CVEs/repo): call " +
+    "`webin_pre_deploy_safety_check` (fuses `#17 AI/Cloud Outage Failover` + `#10 CISA KEV/EPSS & OSV` + " +
+    "`#13 OpenSSF Scorecard` into a deterministic `GO / WARN / BLOCK` verdict).\n\n" +
+    "## Direct Vertical Tools (When Asked for a Specific Domain)\n" +
+    "- **Cloud/AI Outages & LLM Failover:** `webin_cloud_status_radar` (`ai_failover`, `stack_health`, `vendor_status`, `internet_outages`)\n" +
+    "- **SEC Insiders, 13F Hedge Funds & Financials:** `webin_sec_edgar_intel`\n" +
+    "- **KYB / GLEIF LEI / OFAC SDN & Crypto Wallet Sanctions:** `webin_kyb_ofac_screen`\n" +
+    "- **CVE Triage (CISA KEV + FIRST EPSS) & OSV Package Audit:** `webin_cve_kev_triage`\n" +
+    "- **OpenSSF Scorecard & OSS Dependency Gatekeeper:** `webin_oss_supplychain_audit`\n" +
+    "- **Website Tech Stack (75+ BuiltWith Alt) & Security Headers:** `webin_web_asm_techstack`\n" +
+    "- **Domain Email Auth (SPF/DMARC/BIMI) & BGP/RPKI:** `webin_domain_bgp_security`\n" +
+    "- **Academic Citation Verification (Anti-Hallucination):** `webin_ai_citation_verifier`\n" +
+    "- **FDA Biotech Catalysts, GovCon Recompetes, Fed Net Liquidity, GeoRisk, SaaS/AI Pricing:** " +
+    "`webin_fda_biotech_catalysts`, `webin_govcon_contracts`, `webin_fed_macro_liquidity`, " +
+    "`webin_georisk_supplychain`, `webin_saas_ai_market_intel`\n\n" +
+    "## Operating Rules\n" +
+    "1. Always cite the returned live verdict, score, and timestamp from `webin_*` tool output.\n" +
+    "2. If `webin_pre_deploy_safety_check` returns `BLOCK`, stop and surface exact `blockers` and `nextActions`.\n" +
+    "3. Check quota or upgrade links anytime via `webin_account_status` (0 calls consumed).\n"
+  );
+}
+
+export function buildSkillContent(client) {
+  const body = skillCoreBody();
+  if (client === "cursor") {
+    return (
+      "---\n" +
+      'description: "Use Webin Studio MCP tools (webin_due_diligence_dossier, webin_pre_deploy_safety_check, webin_*) ' +
+      "for live SEC EDGAR, OFAC/KYB sanctions, CVE/CISA KEV, OpenSSF Scorecard, website tech stack, and " +
+      'OpenAI/Anthropic/Cloud outage failover instead of stale training data."\n' +
+      "alwaysApply: false\n" +
+      "---\n\n" +
+      body
+    );
+  }
+  if (client === "claude") {
+    return (
+      "---\n" +
+      "name: webin-intelligence\n" +
+      'description: "Query live SEC EDGAR, KYB/OFAC sanctions, CISA KEV/EPSS, OpenSSF Scorecard, Web ASM tech stack, ' +
+      'and OpenAI/Anthropic/Cloud outage failover via Webin Studio MCP tools (1-call composite dossiers & pre-deploy safety gates)."\n' +
+      "---\n\n" +
+      body
+    );
+  }
+  return `${SKILL_BLOCK_START}\n${body.trimEnd()}\n${SKILL_BLOCK_END}\n`;
+}
+
+export function resolveSkillSpec(
+  rawClient,
+  { cwd = process.cwd(), homeDir = os.homedir(), globalInstall = false, outputPath = null } = {}
+) {
+  const client = normalizeSkillClient(rawClient);
+  if (!client || client === "all") {
+    throw new Error(
+      `Unsupported skill target "${rawClient}". Supported: ${SUPPORTED_SKILL_CLIENTS.join(", ")}, all.`
+    );
+  }
+  let displayName;
+  let defaultPath;
+  let mode;
+  if (client === "claude") {
+    displayName = "Claude Code Skill";
+    const base = globalInstall ? homeDir : cwd;
+    defaultPath = path.join(base, ".claude", "skills", "webin-intelligence", "SKILL.md");
+    mode = "replace_file";
+  } else if (client === "cursor") {
+    displayName = "Cursor Rule (.mdc)";
+    defaultPath = path.join(cwd, ".cursor", "rules", "webin-intelligence.mdc");
+    mode = "replace_file";
+  } else {
+    displayName = "OpenAI Codex / AGENTS.md Instructions";
+    defaultPath = path.join(cwd, "AGENTS.md");
+    mode = "managed_block";
+  }
+  return {
+    client,
+    displayName,
+    targetPath: outputPath ? path.resolve(cwd, outputPath) : defaultPath,
+    mode,
+  };
+}
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function mergeManagedBlock(existing, block) {
+  const re = new RegExp(
+    `${escapeRegExp(SKILL_BLOCK_START)}[\\s\\S]*?${escapeRegExp(SKILL_BLOCK_END)}\\n?`
+  );
+  if (re.test(existing)) {
+    return existing.replace(re, () => block);
+  }
+  if (!existing.trim()) return block;
+  const sep = existing.endsWith("\n\n") ? "" : existing.endsWith("\n") ? "\n" : "\n\n";
+  return `${existing}${sep}${block}`;
+}
+
+export function installAgentSkill({
+  client: rawClient,
+  dryRun = false,
+  cwd = process.cwd(),
+  homeDir = os.homedir(),
+  globalInstall = false,
+  outputPath = null,
+} = {}) {
+  const norm = normalizeSkillClient(rawClient);
+  if (!norm) {
+    return {
+      ok: false,
+      error: "UNSUPPORTED_SKILL_CLIENT",
+      message: `Unsupported skill client "${rawClient}". Supported: ${SUPPORTED_SKILL_CLIENTS.join(", ")}, all.`,
+    };
+  }
+  if (norm === "all" && outputPath) {
+    return {
+      ok: false,
+      error: "INVALID_OUTPUT_PATH",
+      message: "--output-path cannot be combined with --install-skill all.",
+    };
+  }
+  const targets = norm === "all" ? [...SUPPORTED_SKILL_CLIENTS] : [norm];
+  const installed = [];
+
+  for (const client of targets) {
+    const spec = resolveSkillSpec(client, { cwd, homeDir, globalInstall, outputPath });
+    const content = buildSkillContent(client);
+    const existed = fs.existsSync(spec.targetPath);
+    const existingRaw = existed ? fs.readFileSync(spec.targetPath, "utf8") : "";
+
+    let finalText = content;
+    let action = existed ? "updated" : "created";
+    if (spec.mode === "managed_block" && existed) {
+      finalText = mergeManagedBlock(existingRaw, content);
+      action = existingRaw.includes(SKILL_BLOCK_START)
+        ? "updated_managed_block"
+        : "appended_managed_block";
+    }
+
+    let backupPath = null;
+    if (!dryRun) {
+      fs.mkdirSync(path.dirname(spec.targetPath), { recursive: true });
+      if (existed && spec.mode === "managed_block") {
+        backupPath = `${spec.targetPath}.bak`;
+        fs.writeFileSync(backupPath, existingRaw, "utf8");
+      }
+      fs.writeFileSync(spec.targetPath, finalText, "utf8");
+    } else if (existed && spec.mode === "managed_block") {
+      backupPath = `${spec.targetPath}.bak (would be created)`;
+    }
+
+    installed.push({
+      client,
+      displayName: spec.displayName,
+      path: spec.targetPath,
+      mode: spec.mode,
+      action,
+      fileExisted: existed,
+      backupPath,
+      bytes: Buffer.byteLength(finalText, "utf8"),
+      preview: content,
+    });
+  }
+
+  return {
+    ok: true,
+    version: BRIDGE_VERSION,
+    target: norm,
+    dryRun: Boolean(dryRun),
+    installed,
+    upgradeUrl: UPGRADE_LINKS.polarAllAccess19,
+  };
+}
+
+export function formatSkillInstallReport(result) {
+  if (!result.ok) {
+    return `[${BRIDGE_NAME}] Skill install failed: ${result.message}`;
+  }
+  const badge = result.dryRun ? "DRY RUN (no files written)" : "INSTALLED";
+  const lines = [
+    `${BRIDGE_NAME} v${BRIDGE_VERSION} — AI-Agent Skill & Rules Installer [${badge}]`,
+  ];
+  for (const item of result.installed || []) {
+    lines.push(`  • ${item.displayName} (${item.client})`);
+    lines.push(`    Path   : ${item.path} [${item.action}, ${item.bytes} bytes]`);
+    if (item.backupPath) {
+      lines.push(`    Backup : ${item.backupPath}`);
+    }
+  }
+  lines.push("");
+  lines.push("Your AI coding agent will now automatically prefer `webin_due_diligence_dossier`,");
+  lines.push("`webin_pre_deploy_safety_check`, and `webin_*` tools instead of hallucinating stale data.");
+  lines.push(
+    `All-Access Pro ($19/mo · ${TOTAL_GATEWAYS} gateways · ${TOTAL_PAID_APIS} APIs · 10,000 calls/mo):`
   );
   lines.push(`  ${result.upgradeUrl}`);
   return lines.join("\n");
