@@ -228,22 +228,24 @@ class TestAutoTrialAndConversion(unittest.TestCase):
         lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "webin-mcp")
-        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.3.0")
+        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.3.1")
         self.assertEqual(lines[1]["result"], {})
         self.assertEqual(len(lines[2]["result"]["tools"]), 16)
 
 
-class TestV130InstallerDemoCompositesAndSkills(unittest.TestCase):
-    def test_version_1_3_0_parity(self) -> None:
-        self.assertEqual(bridge.BRIDGE_VERSION, "1.3.0")
+class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
+    def test_version_1_3_1_parity(self) -> None:
+        self.assertEqual(bridge.BRIDGE_VERSION, "1.3.1")
         pyproject_txt = (BRIDGE_DIR / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "1.3.0"', pyproject_txt)
+        self.assertIn('version = "1.3.1"', pyproject_txt)
         pkg_json = json.loads((BRIDGE_DIR / "package.json").read_text(encoding="utf-8"))
-        self.assertEqual(pkg_json["version"], "1.3.0")
+        self.assertEqual(pkg_json["version"], "1.3.1")
         readme_txt = (BRIDGE_DIR / "README.md").read_text(encoding="utf-8")
         self.assertIn("<!-- mcp-name: io.github.webinstudio-plugins/webin-all-access-mcp -->", readme_txt)
         self.assertIn("$1,483/mo", readme_txt)
         self.assertIn("--install-skill", readme_txt)
+        self.assertIn("--set-key", readme_txt)
+        self.assertIn("--suite", readme_txt)
 
         proc = subprocess.run(
             [sys.executable, str(BRIDGE_DIR / "webin_mcp_bridge.py"), "--version"],
@@ -252,7 +254,7 @@ class TestV130InstallerDemoCompositesAndSkills(unittest.TestCase):
             timeout=15,
             check=True,
         )
-        self.assertIn("webin-mcp 1.3.0", proc.stdout)
+        self.assertIn("webin-mcp 1.3.1", proc.stdout)
 
     def test_install_dry_run_all_four_clients_and_platforms(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -857,6 +859,188 @@ class TestV130InstallerDemoCompositesAndSkills(unittest.TestCase):
             self.assertTrue(parsed["ok"])
             self.assertEqual(parsed["target"], "cursor")
             self.assertEqual(len(parsed["installed"]), 1)
+
+    def test_set_key_validates_live_saves_pro_key_and_resolves_before_trial(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cred_path = Path(td) / "credentials.json"
+            get_calls = []
+
+            def fake_get(url, headers, timeout):
+                get_calls.append((url, headers))
+                if headers.get("X-Webin-Api-Key") == "WEBIN_PRO_LIVE_KEY_998877":
+                    return (
+                        200,
+                        {"x-webin-auth-mode": "polar-api-key"},
+                        json.dumps({"ok": True, "routingVerdict": "ALL_PRIMARY_HEALTHY"}),
+                    )
+                return (402, {}, json.dumps({"ok": False, "error": "PAYMENT_REQUIRED"}))
+
+            def fail_if_trial_minted(url, payload, headers, timeout):
+                raise AssertionError(f"Must NOT mint trial key when saved_pro_key exists: {url}")
+
+            # 1. Invalid key is rejected without writing credentials file
+            mgr = bridge.CredentialManager(
+                env={},
+                credentials_path=cred_path,
+                http_get=fake_get,
+                http_post=fail_if_trial_minted,
+            )
+            bad = mgr.set_api_key("   'INVALID_KEY_000'   ")
+            self.assertFalse(bad["ok"])
+            self.assertEqual(bad["status"], 402)
+            self.assertEqual(bad["error"], "INVALID_API_KEY")
+            self.assertFalse(cred_path.exists())
+
+            # 2. Empty/quoted-empty key rejected without network call
+            empty = mgr.set_api_key('  ""  ')
+            self.assertFalse(empty["ok"])
+            self.assertEqual(empty["error"], "EMPTY_API_KEY")
+
+            # 3. Valid key with whitespace & surrounding quotes validates live & saves saved_pro_key
+            res = mgr.set_api_key('  "WEBIN_PRO_LIVE_KEY_998877"  ')
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["authSource"], "saved_pro_key")
+            self.assertEqual(res["authMode"], "polar-api-key")
+            self.assertFalse(res["isTrial"])
+            self.assertTrue(cred_path.exists())
+            self.assertEqual(get_calls[-1][0], bridge.KEY_VALIDATE_URL)
+            self.assertEqual(get_calls[-1][1]["X-Webin-Api-Key"], "WEBIN_PRO_LIVE_KEY_998877")
+
+            saved = json.loads(cred_path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["apiKey"], "WEBIN_PRO_LIVE_KEY_998877")
+            self.assertEqual(saved["authSource"], "saved_pro_key")
+            self.assertTrue(saved.get("savedAt"))
+
+            report = bridge.format_set_key_report(res)
+            self.assertIn("VERIFIED LIVE", report)
+            self.assertIn("saved_pro_key", report)
+            self.assertIn("Claude Desktop", report)
+            self.assertIn("Codex", report)
+
+            # 4. CredentialManager.resolve_api_key() resolves saved_pro_key BEFORE trial minting
+            resolved = mgr.resolve_api_key()
+            self.assertTrue(resolved["ok"])
+            self.assertEqual(resolved["apiKey"], "WEBIN_PRO_LIVE_KEY_998877")
+            self.assertEqual(resolved["authSource"], "saved_pro_key")
+            self.assertFalse(resolved["isTrial"])
+
+            status_snap = mgr.inspect_status()
+            self.assertTrue(status_snap["configured"])
+            self.assertEqual(status_snap["authSource"], "saved_pro_key")
+            self.assertFalse(status_snap["isTrial"])
+
+            # 5. WEBIN_API_KEY env var still takes precedence over saved_pro_key
+            mgr_env = bridge.CredentialManager(
+                env={"WEBIN_API_KEY": ' "WEBIN_ENV_OVERRIDE_5555" '},
+                credentials_path=cred_path,
+                http_post=fail_if_trial_minted,
+            )
+            env_res = mgr_env.resolve_api_key()
+            self.assertEqual(env_res["apiKey"], "WEBIN_ENV_OVERRIDE_5555")
+            self.assertEqual(env_res["authSource"], "env_pro_key")
+
+            # 6. --install preserves saved_pro_key and does NOT mint a trial key over it
+            inst = bridge.install_client_config(
+                "cursor",
+                dry_run=False,
+                home_dir=Path(td) / "home",
+                env={},
+                credentials_path=cred_path,
+                http_post=fail_if_trial_minted,
+            )
+            self.assertTrue(inst["ok"])
+            self.assertEqual(inst["auth"]["status"], "saved_pro_key")
+
+    def test_suite_filtering_devsecops_fintech_all_and_cli_integration(self) -> None:
+        all_tools = bridge.get_mcp_tools_list("all")
+        dev_tools = bridge.get_mcp_tools_list("devsecops")
+        fin_tools = bridge.get_mcp_tools_list("fintech")
+
+        self.assertEqual(len(all_tools), 16)
+        self.assertEqual(
+            [t["name"] for t in dev_tools],
+            [
+                "webin_pre_deploy_safety_check",
+                "webin_cve_kev_triage",
+                "webin_oss_supplychain_audit",
+                "webin_cloud_status_radar",
+                "webin_web_asm_techstack",
+                "webin_domain_bgp_security",
+            ],
+        )
+        self.assertEqual(
+            [t["name"] for t in fin_tools],
+            [
+                "webin_due_diligence_dossier",
+                "webin_sec_edgar_intel",
+                "webin_kyb_ofac_screen",
+                "webin_fed_macro_liquidity",
+                "webin_fda_biotech_catalysts",
+                "webin_govcon_contracts",
+            ],
+        )
+
+        # Confirm significant prompt token/schema reduction (>55% smaller serialized payload)
+        all_bytes = len(json.dumps(all_tools))
+        dev_bytes = len(json.dumps(dev_tools))
+        fin_bytes = len(json.dumps(fin_tools))
+        self.assertLess(dev_bytes / all_bytes, 0.45)
+        self.assertLess(fin_bytes / all_bytes, 0.45)
+
+        # Invalid suite raises ValueError
+        with self.assertRaises(ValueError):
+            bridge.get_mcp_tools_list("nonexistent")
+
+        # Server tools/list + account_status reflect suite
+        srv_dev = bridge.WebinMcpBridgeServer(suite="devsecops")
+        list_resp = srv_dev.handle_message({"jsonrpc": "2.0", "id": 10, "method": "tools/list"})
+        assert list_resp is not None
+        self.assertEqual(len(list_resp["result"]["tools"]), 6)
+        st_payload = json.loads(srv_dev.execute_account_status()["content"][0]["text"])
+        self.assertEqual(st_payload["bridge"]["suite"], "devsecops")
+        self.assertEqual(st_payload["bridge"]["toolsExposed"], 6)
+
+        # CLI stdio subprocess with --suite fintech exposes 6 tools
+        script = str(BRIDGE_DIR / "webin_mcp_bridge.py")
+        proc = subprocess.run(
+            [sys.executable, script, "--suite", "fintech"],
+            input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n",
+            text=True,
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
+        stdio_resp = json.loads(proc.stdout.strip())
+        self.assertEqual(len(stdio_resp["result"]["tools"]), 6)
+        self.assertEqual(stdio_resp["result"]["tools"][0]["name"], "webin_due_diligence_dossier")
+
+        # CLI --install claude --suite devsecops --dry-run --json includes ["--suite", "devsecops"]
+        inst_proc = subprocess.run(
+            [sys.executable, script, "--install", "claude", "--suite", "devsecops", "--dry-run", "--json"],
+            text=True,
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
+        inst_data = json.loads(inst_proc.stdout)
+        self.assertTrue(inst_data["ok"])
+        self.assertEqual(inst_data["suite"], "devsecops")
+        self.assertEqual(inst_data["toolsExposed"], 6)
+        self.assertEqual(
+            inst_data["serverEntry"],
+            {"command": "uvx", "args": ["webin-mcp", "--suite", "devsecops"]},
+        )
+
+        # CLI invalid --suite exits with code 1
+        bad_proc = subprocess.run(
+            [sys.executable, script, "--list-tools", "--suite", "bogus"],
+            text=True,
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(bad_proc.returncode, 1)
+        self.assertIn("Invalid --suite", bad_proc.stderr)
 
 
 @unittest.skipUnless(

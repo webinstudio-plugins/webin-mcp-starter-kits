@@ -4,12 +4,34 @@
  */
 
 export const BRIDGE_NAME = "webin-mcp";
-export const BRIDGE_VERSION = "1.3.0";
+export const BRIDGE_VERSION = "1.3.1";
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const USER_AGENT = `webin-mcp/${BRIDGE_VERSION} (+https://github.com/webinstudio-plugins/webin-mcp-starter-kits)`;
 
 export const TRIAL_PROVISION_URL =
   "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key";
+export const KEY_VALIDATE_URL =
+  "https://webinstudio-cloud-status-api.thenthenthen.workers.dev/v1/status/ai-failover";
+
+export const SUPPORTED_SUITES = ["all", "devsecops", "fintech"];
+export const SUITE_TOOLS = {
+  devsecops: [
+    "webin_pre_deploy_safety_check",
+    "webin_cve_kev_triage",
+    "webin_oss_supplychain_audit",
+    "webin_cloud_status_radar",
+    "webin_web_asm_techstack",
+    "webin_domain_bgp_security",
+  ],
+  fintech: [
+    "webin_due_diligence_dossier",
+    "webin_sec_edgar_intel",
+    "webin_kyb_ofac_screen",
+    "webin_fed_macro_liquidity",
+    "webin_fda_biotech_catalysts",
+    "webin_govcon_contracts",
+  ],
+};
 
 export const UPGRADE_LINKS = {
   polarAllAccess19:
@@ -1374,8 +1396,24 @@ export const TOOL_SPECS = [
 
 export const TOOL_SPEC_MAP = new Map(TOOL_SPECS.map((t) => [t.name, t]));
 
-export function getMcpToolsList() {
-  return TOOL_SPECS.map((t) => ({
+export function normalizeSuite(rawSuite) {
+  if (rawSuite === undefined || rawSuite === null) return "all";
+  const key = String(rawSuite).trim().toLowerCase();
+  return SUPPORTED_SUITES.includes(key) ? key : null;
+}
+
+export function getMcpToolsList(suite = "all") {
+  const norm = normalizeSuite(suite);
+  if (!norm) {
+    throw new Error(
+      `Unsupported suite "${suite}". Supported suites: ${SUPPORTED_SUITES.join(", ")}.`
+    );
+  }
+  const selected =
+    norm === "all"
+      ? TOOL_SPECS
+      : SUITE_TOOLS[norm].map((name) => TOOL_SPEC_MAP.get(name)).filter(Boolean);
+  return selected.map((t) => ({
     name: t.name,
     title: t.title,
     description: t.description,

@@ -1,4 +1,4 @@
-# `webin-mcp` v1.3.0 — Unified All-Access AI-Agent MCP Bridge (13 Gateways · 118 Paid APIs · 16 MCP Tools)
+# `webin-mcp` v1.3.1 — Unified All-Access AI-Agent MCP Bridge (13 Gateways · 118 Paid APIs · 16 MCP Tools)
 
 > **1 command. Zero signup. Zero dependencies. Save `$1,464/mo` (`98.7%`) vs legacy SaaS APIs.**
 > Connect **Claude Desktop, Claude Code, Cursor, Windsurf, Cline, Codex, or VS Code Copilot** to **all 13 live Webin Studio Cloudflare Workers edge gateways (`118` paid commercial APIs)** with **2 killer 1-call composite AI-agent tools** (`webin_due_diligence_dossier`, `webin_pre_deploy_safety_check`), **1-command IDE + Agent Skill auto-installers**, and an automatic **25-call cross-gateway free trial key** (`WEBIN_TRIAL_...`).
@@ -64,6 +64,13 @@ claude mcp add webin-studio -- uvx webin-mcp
 
 # Preview any config merge safely without writing files
 uvx webin-mcp --install claude --dry-run
+
+# Role-scoped suites (~65% less MCP prompt token bloat — 6 tools instead of 16)
+uvx webin-mcp --install cursor --suite devsecops
+uvx webin-mcp --install claude --suite fintech
+
+# Activate your Polar.sh $19/mo Pro API Key globally across Claude/Cursor/Windsurf/Cline/Codex (zero JSON editing)
+uvx webin-mcp --set-key "<YOUR_WEBIN_API_KEY>"
 ```
 
 ### Step 2 — Install the AI-Agent Routing Skill (`--install-skill`, NEW in `v1.3.0`)

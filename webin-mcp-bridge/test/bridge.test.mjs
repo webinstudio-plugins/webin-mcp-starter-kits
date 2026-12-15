@@ -428,7 +428,7 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
     await received;
     assert.equal(lines[0].id, 1);
     assert.equal(lines[0].result.serverInfo.name, "webin-mcp");
-    assert.equal(lines[0].result.serverInfo.version, "1.3.0");
+    assert.equal(lines[0].result.serverInfo.version, "1.3.1");
     assert.equal(lines[1].id, 2);
     assert.deepEqual(lines[1].result, {});
     assert.equal(lines[2].id, 3);
@@ -437,25 +437,25 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
   });
 });
 
-describe("v1.3.0 IDE Auto-Installer (--install), Live Demo (--demo), Composite Tools & Skills (--install-skill)", () => {
-  it("bumps version to 1.3.0 consistently across catalog, package.json, pyproject.toml & CLI", () => {
-    assert.equal(BRIDGE_VERSION, "1.3.0");
+describe("v1.3.1 IDE Auto-Installer (--install), Live Demo (--demo), Composite Tools, Skills (--install-skill), --set-key & --suite", () => {
+  it("bumps version to 1.3.1 consistently across catalog, package.json, pyproject.toml & CLI", () => {
+    assert.equal(BRIDGE_VERSION, "1.3.1");
     const pkg = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")
     );
-    assert.equal(pkg.version, "1.3.0");
+    assert.equal(pkg.version, "1.3.1");
     const pyproj = fs.readFileSync(
       path.resolve(__dirname, "..", "pyproject.toml"),
       "utf8"
     );
-    assert.ok(pyproj.includes('version = "1.3.0"'));
+    assert.ok(pyproj.includes('version = "1.3.1"'));
 
     const cli = spawnSync(process.execPath, [BIN_PATH, "--version"], {
       encoding: "utf8",
       timeout: 10_000,
     });
     assert.equal(cli.status, 0);
-    assert.ok(cli.stdout.includes("webin-mcp 1.3.0"));
+    assert.ok(cli.stdout.includes("webin-mcp 1.3.1"));
   });
 
   it("supports --install <client> --dry-run across claude (mac/win/linux), cursor, windsurf, vscode", async () => {
@@ -898,6 +898,66 @@ describe("v1.3.0 IDE Auto-Installer (--install), Live Demo (--demo), Composite T
       const parsed = JSON.parse(cli.stdout);
       assert.equal(parsed.ok, true);
       assert.equal(parsed.target, "cursor");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("supports --set-key validation/saving (saved_pro_key) and --suite devsecops|fintech|all filtering", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "webin-v131-"));
+    try {
+      const credPath = path.join(tmpDir, "credentials.json");
+      const mockFetch = async (url, init = {}) => {
+        if (String(url).includes("/v1/status/ai-failover")) {
+          if (init.headers?.["X-Webin-Api-Key"] === "WEBIN_PRO_NODE_123456") {
+            return new Response(JSON.stringify({ ok: true }), {
+              status: 200,
+              headers: { "x-webin-auth-mode": "polar-api-key" },
+            });
+          }
+          return new Response(JSON.stringify({ ok: false }), { status: 402 });
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      };
+
+      const mgr = new CredentialManager({ env: {}, credentialsPath: credPath, fetchImpl: mockFetch });
+      const bad = await mgr.setApiKey(" 'BAD' ");
+      assert.equal(bad.ok, false);
+      assert.equal(fs.existsSync(credPath), false);
+
+      const good = await mgr.setApiKey('  "WEBIN_PRO_NODE_123456"  ');
+      assert.equal(good.ok, true);
+      assert.equal(good.authSource, "saved_pro_key");
+      assert.equal(fs.existsSync(credPath), true);
+
+      const resolved = await mgr.resolveApiKey();
+      assert.equal(resolved.ok, true);
+      assert.equal(resolved.apiKey, "WEBIN_PRO_NODE_123456");
+      assert.equal(resolved.authSource, "saved_pro_key");
+      assert.equal(resolved.isTrial, false);
+
+      // Suite filtering
+      const devSrv = new WebinMcpBridgeServer({ suite: "devsecops" });
+      const devList = await devSrv.handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+      assert.equal(devList.result.tools.length, 6);
+      assert.equal(devList.result.tools[0].name, "webin_pre_deploy_safety_check");
+
+      const finSrv = new WebinMcpBridgeServer({ suite: "fintech" });
+      const finList = await finSrv.handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+      assert.equal(finList.result.tools.length, 6);
+      assert.equal(finList.result.tools[0].name, "webin_due_diligence_dossier");
+
+      const cliInst = spawnSync(
+        process.execPath,
+        [BIN_PATH, "--install", "claude", "--suite", "devsecops", "--dry-run", "--json"],
+        { encoding: "utf8", timeout: 10_000 }
+      );
+      assert.equal(cliInst.status, 0);
+      const parsedInst = JSON.parse(cliInst.stdout);
+      assert.deepEqual(parsedInst.serverEntry, {
+        command: "uvx",
+        args: ["webin-mcp", "--suite", "devsecops"],
+      });
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 BRIDGE_NAME = "webin-mcp"
-BRIDGE_VERSION = "1.3.0"
+BRIDGE_VERSION = "1.3.1"
 MCP_PROTOCOL_VERSION = "2025-03-26"
 USER_AGENT = (
     f"webin-mcp-python/{BRIDGE_VERSION} "
@@ -40,10 +40,33 @@ USER_AGENT = (
 TRIAL_PROVISION_URL = (
     "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key"
 )
+KEY_VALIDATE_URL = (
+    "https://webinstudio-cloud-status-api.thenthenthen.workers.dev/v1/status/ai-failover"
+)
 TRIAL_KEY_PREFIX = "WEBIN_TRIAL_"
 DEFAULT_TRIAL_CALLS = 25
 LOW_TRIAL_THRESHOLD = 5
 TRIAL_KEY_RE = re.compile(r"^WEBIN_TRIAL_(\d{10,13})_[0-9a-f]{8}_[0-9a-f]{16}$")
+
+SUPPORTED_SUITES: Tuple[str, ...] = ("all", "devsecops", "fintech")
+SUITE_TOOLS: Dict[str, Tuple[str, ...]] = {
+    "devsecops": (
+        "webin_pre_deploy_safety_check",
+        "webin_cve_kev_triage",
+        "webin_oss_supplychain_audit",
+        "webin_cloud_status_radar",
+        "webin_web_asm_techstack",
+        "webin_domain_bgp_security",
+    ),
+    "fintech": (
+        "webin_due_diligence_dossier",
+        "webin_sec_edgar_intel",
+        "webin_kyb_ofac_screen",
+        "webin_fed_macro_liquidity",
+        "webin_fda_biotech_catalysts",
+        "webin_govcon_contracts",
+    ),
+}
 
 UPGRADE_LINKS: Dict[str, str] = {
     "polarAllAccess19": "https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K",
@@ -1209,7 +1232,26 @@ TOOL_SPECS: List[Dict[str, Any]] = [
 TOOL_SPEC_MAP: Dict[str, Dict[str, Any]] = {spec["name"]: spec for spec in TOOL_SPECS}
 
 
-def get_mcp_tools_list() -> List[Dict[str, Any]]:
+def normalize_suite(raw_suite: Optional[str]) -> Optional[str]:
+    if raw_suite is None:
+        return "all"
+    key = str(raw_suite).strip().lower()
+    if key in SUPPORTED_SUITES:
+        return key
+    return None
+
+
+def get_mcp_tools_list(suite: str = "all") -> List[Dict[str, Any]]:
+    norm = normalize_suite(suite)
+    if not norm:
+        raise ValueError(
+            f'Unsupported suite "{suite}". Supported suites: {", ".join(SUPPORTED_SUITES)}.'
+        )
+    if norm == "all":
+        selected = TOOL_SPECS
+    else:
+        allowed = SUITE_TOOLS[norm]
+        selected = [TOOL_SPEC_MAP[name] for name in allowed if name in TOOL_SPEC_MAP]
     return [
         {
             "name": spec["name"],
@@ -1218,12 +1260,19 @@ def get_mcp_tools_list() -> List[Dict[str, Any]]:
             "inputSchema": spec["inputSchema"],
             "annotations": spec["annotations"],
         }
-        for spec in TOOL_SPECS
+        for spec in selected
     ]
 
 
+def clean_api_key(raw_key: Optional[str]) -> str:
+    s = str(raw_key or "").strip()
+    while len(s) >= 2 and s[0] == s[-1] and s[0] in ('"', "'", "`"):
+        s = s[1:-1].strip()
+    return s
+
+
 def is_trial_key(api_key: Optional[str]) -> bool:
-    return isinstance(api_key, str) and api_key.strip().startswith(TRIAL_KEY_PREFIX)
+    return isinstance(api_key, str) and clean_api_key(api_key).startswith(TRIAL_KEY_PREFIX)
 
 
 def mask_api_key(api_key: Optional[str]) -> str:
@@ -1360,8 +1409,8 @@ def build_upgrade_payload(
             "delivery": "Instant automated key delivery after checkout",
             "checkout_url": UPGRADE_LINKS["polarAllAccess19"],
             "setup_hint": (
-                'Set WEBIN_API_KEY="<your-polar-key>" in your MCP server env '
-                "(Claude Desktop / Cursor / Windsurf / Cline) and restart."
+                'Run `webin-mcp --set-key "<your-polar-key>"` once (or set WEBIN_API_KEY in your MCP server env) '
+                "and restart Claude Desktop / Cursor / Windsurf / Cline / Codex."
             ),
         },
         "alternative_billing_rails": {
@@ -1407,16 +1456,20 @@ def should_attach_upgrade_hint(
 
 
 class CredentialManager:
-    """PLG Auto-Trial-Key Manager (WEBIN_API_KEY -> ~/.webin-mcp/credentials.json -> POST /v1/trial-key)."""
+    """PLG Auto-Trial & Saved Pro Key Manager (WEBIN_API_KEY -> ~/.webin-mcp/credentials.json -> POST /v1/trial-key)."""
 
     def __init__(
         self,
         env: Optional[Dict[str, str]] = None,
         credentials_path: Optional[Path] = None,
         trial_provision_url: str = TRIAL_PROVISION_URL,
+        key_validate_url: str = KEY_VALIDATE_URL,
         http_post: Callable[
             [str, Dict[str, Any], Dict[str, str], int], Tuple[int, Dict[str, str], str]
         ] = _default_http_post,
+        http_get: Callable[
+            [str, Dict[str, str], int], Tuple[int, Dict[str, str], str]
+        ] = _default_http_get,
         now_fn: Callable[[], float] = time.time,
         source_tag: str = "webin-mcp-bridge-python",
     ) -> None:
@@ -1427,13 +1480,15 @@ class CredentialManager:
             else get_default_credentials_path(self.env)
         )
         self.trial_provision_url = trial_provision_url
+        self.key_validate_url = key_validate_url
         self.http_post = http_post
+        self.http_get = http_get
         self.now_fn = now_fn
         self.source_tag = source_tag
         self.memory_state: Optional[Dict[str, Optional[int]]] = None
 
     def get_env_api_key(self) -> str:
-        return str(self.env.get("WEBIN_API_KEY") or "").strip()
+        return clean_api_key(self.env.get("WEBIN_API_KEY"))
 
     def read_credentials_file(self) -> Optional[Dict[str, Any]]:
         try:
@@ -1454,16 +1509,134 @@ class CredentialManager:
         except Exception:
             pass
 
+    def _classify_saved_record(self, record: Dict[str, Any]) -> Tuple[str, str, bool]:
+        api_key = clean_api_key(record.get("apiKey"))
+        trial = is_trial_key(api_key)
+        saved_source = str(record.get("authSource") or "").strip()
+        if saved_source == "saved_pro_key" or (api_key and not trial):
+            return api_key, "saved_pro_key", False
+        return api_key, "cached_trial_key", True
+
     def is_cached_usable(self, record: Optional[Dict[str, Any]]) -> bool:
         if not isinstance(record, dict):
             return False
-        api_key = str(record.get("apiKey") or "").strip()
+        api_key, auth_source, trial = self._classify_saved_record(record)
         if not api_key or record.get("exhausted") is True:
             return False
+        if auth_source == "saved_pro_key" and not trial:
+            exp_sec = parse_trial_expiry_sec(None, record.get("expiresAt"))
+            if exp_sec is not None and exp_sec <= self.now_fn() + 30.0:
+                return False
+            return True
         exp_sec = parse_trial_expiry_sec(api_key, record.get("expiresAt"))
         if exp_sec is not None and exp_sec <= self.now_fn() + 30.0:
             return False
         return True
+
+    def set_api_key(self, raw_key: str) -> Dict[str, Any]:
+        cleaned = clean_api_key(raw_key)
+        if not cleaned:
+            return {
+                "ok": False,
+                "status": 0,
+                "error": "EMPTY_API_KEY",
+                "message": "API key cannot be empty. Usage: webin-mcp --set-key <WEBIN_API_KEY>",
+                "validatedEndpoint": self.key_validate_url,
+                "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
+            }
+
+        headers = {
+            "Accept": "application/json",
+            "X-Webin-Api-Key": cleaned,
+            "User-Agent": USER_AGENT,
+        }
+        try:
+            status, resp_headers, raw_text = self.http_get(
+                self.key_validate_url, headers, 20
+            )
+            try:
+                body = json.loads(raw_text) if raw_text else {}
+            except ValueError:
+                body = {"rawText": raw_text}
+        except Exception as exc:
+            return {
+                "ok": False,
+                "status": 0,
+                "error": "KEY_VALIDATION_NETWORK_ERROR",
+                "message": f"Failed to reach validation endpoint ({self.key_validate_url}): {exc}",
+                "validatedEndpoint": self.key_validate_url,
+                "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
+            }
+
+        if status < 200 or status >= 300:
+            detail = (
+                (body.get("message") or body.get("error") or body.get("detail"))
+                if isinstance(body, dict)
+                else raw_text[:200]
+            )
+            return {
+                "ok": False,
+                "status": status,
+                "error": "INVALID_API_KEY" if status in (401, 402, 403) else f"HTTP_{status}",
+                "message": (
+                    f"API key validation failed (HTTP {status})"
+                    + (f": {detail}" if detail else ". Check your Polar.sh / Webin Studio API key and retry.")
+                ),
+                "validatedEndpoint": self.key_validate_url,
+                "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
+            }
+
+        now_iso = datetime.fromtimestamp(self.now_fn(), tz=timezone.utc).isoformat()
+        trial = is_trial_key(cleaned)
+        auth_source = "cached_trial_key" if trial else "saved_pro_key"
+        lower_headers = {k.lower(): v for k, v in (resp_headers or {}).items()}
+        auth_mode = lower_headers.get("x-webin-auth-mode") or (
+            "free-trial" if trial else "polar-api-key"
+        )
+        record: Dict[str, Any] = {
+            "apiKey": cleaned,
+            "authSource": auth_source,
+            "savedAt": now_iso,
+            "validatedAt": now_iso,
+            "validatedEndpoint": self.key_validate_url,
+            "authMode": auth_mode,
+            "exhausted": False,
+            "worksAcrossAllGateways": TOTAL_GATEWAYS,
+            "paidEndpointsUnlocked": TOTAL_PAID_APIS,
+            "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
+        }
+        if trial:
+            exp_sec = parse_trial_expiry_sec(cleaned)
+            rem = extract_trial_remaining(
+                lower_headers, body if isinstance(body, dict) else None
+            )
+            record["expiresAt"] = (
+                datetime.fromtimestamp(exp_sec, tz=timezone.utc).isoformat()
+                if exp_sec is not None
+                else None
+            )
+            record["callsIncluded"] = DEFAULT_TRIAL_CALLS
+            record["callsUsed"] = (
+                max(0, DEFAULT_TRIAL_CALLS - rem) if rem is not None else 0
+            )
+            record["remaining"] = rem if rem is not None else DEFAULT_TRIAL_CALLS
+
+        self.write_credentials_file(record)
+        self.memory_state = None
+        return {
+            "ok": True,
+            "version": BRIDGE_VERSION,
+            "httpStatus": status,
+            "keyMasked": mask_api_key(cleaned),
+            "authSource": auth_source,
+            "authMode": auth_mode,
+            "isTrial": trial,
+            "savedAt": now_iso,
+            "credentialsPath": str(self.credentials_path),
+            "validatedEndpoint": self.key_validate_url,
+            "worksAcrossAllGateways": TOTAL_GATEWAYS,
+            "paidEndpointsUnlocked": TOTAL_PAID_APIS,
+        }
 
     def inspect_status(self) -> Dict[str, Any]:
         env_key = self.get_env_api_key()
@@ -1492,14 +1665,29 @@ class CredentialManager:
             }
 
         cached = self.read_credentials_file()
-        if cached and cached.get("apiKey"):
-            api_key = str(cached["apiKey"])
+        if cached and clean_api_key(cached.get("apiKey")):
+            api_key, auth_source, trial = self._classify_saved_record(cached)
+            if auth_source == "saved_pro_key" and not trial:
+                return {
+                    "configured": not cached.get("exhausted"),
+                    "authSource": "saved_pro_key",
+                    "isTrial": False,
+                    "keyMasked": mask_api_key(api_key),
+                    "credentialsPath": str(self.credentials_path),
+                    "callsIncluded": None,
+                    "callsUsed": None,
+                    "remaining": None,
+                    "exhausted": bool(cached.get("exhausted")),
+                    "savedAt": cached.get("savedAt"),
+                    "expiresAt": None,
+                    "expired": False,
+                }
             exp_sec = parse_trial_expiry_sec(api_key, cached.get("expiresAt"))
             expired = bool(exp_sec is not None and exp_sec <= self.now_fn())
             return {
                 "configured": not expired and not cached.get("exhausted"),
                 "authSource": "cached_trial_key",
-                "isTrial": is_trial_key(api_key),
+                "isTrial": True,
                 "keyMasked": mask_api_key(api_key),
                 "credentialsPath": str(self.credentials_path),
                 "callsIncluded": cached.get("callsIncluded", DEFAULT_TRIAL_CALLS),
@@ -1550,12 +1738,24 @@ class CredentialManager:
             cached = self.read_credentials_file()
             if self.is_cached_usable(cached):
                 assert cached is not None
-                api_key = str(cached["apiKey"]).strip()
+                api_key, auth_source, trial = self._classify_saved_record(cached)
+                if auth_source == "saved_pro_key" and not trial:
+                    return {
+                        "ok": True,
+                        "apiKey": api_key,
+                        "authSource": "saved_pro_key",
+                        "isTrial": False,
+                        "newlyProvisioned": False,
+                        "remaining": None,
+                        "callsIncluded": None,
+                        "expiresAt": None,
+                        "savedAt": cached.get("savedAt"),
+                    }
                 return {
                     "ok": True,
                     "apiKey": api_key,
                     "authSource": "cached_trial_key",
-                    "isTrial": is_trial_key(api_key),
+                    "isTrial": True,
                     "newlyProvisioned": False,
                     "remaining": cached.get("remaining", DEFAULT_TRIAL_CALLS),
                     "callsIncluded": cached.get("callsIncluded", DEFAULT_TRIAL_CALLS),
@@ -1818,7 +2018,14 @@ class WebinMcpBridgeServer:
         ] = _default_http_post,
         timeout: int = 30,
         now_fn: Callable[[], float] = time.time,
+        suite: str = "all",
     ) -> None:
+        norm_suite = normalize_suite(suite)
+        if not norm_suite:
+            raise ValueError(
+                f'Unsupported suite "{suite}". Supported suites: {", ".join(SUPPORTED_SUITES)}.'
+            )
+        self.suite = norm_suite
         self.env = env if env is not None else os.environ
         self.http_post = http_post
         self.timeout = timeout
@@ -2703,15 +2910,17 @@ class WebinMcpBridgeServer:
         )
 
     def execute_account_status(self) -> Dict[str, Any]:
+        exposed_tools = get_mcp_tools_list(self.suite)
         result = {
             "ok": True,
             "bridge": {
                 "name": BRIDGE_NAME,
                 "version": BRIDGE_VERSION,
                 "runtime": "python",
+                "suite": self.suite,
                 "totalGateways": TOTAL_GATEWAYS,
                 "totalPaidApis": TOTAL_PAID_APIS,
-                "toolsExposed": len(TOOL_SPECS),
+                "toolsExposed": len(exposed_tools),
             },
             "auth": self.credentials.inspect_status(),
             "gateways": [
@@ -3007,7 +3216,11 @@ class WebinMcpBridgeServer:
             return {"jsonrpc": "2.0", "id": req_id, "result": {}}
 
         if method == "tools/list":
-            return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": get_mcp_tools_list()}}
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {"tools": get_mcp_tools_list(self.suite)},
+            }
 
         if method == "tools/call":
             tool_name = params.get("name")
@@ -3161,7 +3374,13 @@ def build_server_entry(
     client: str,
     runtime: str = "uvx",
     env_key: str = "",
+    suite: str = "all",
 ) -> Dict[str, Any]:
+    norm_suite = normalize_suite(suite)
+    if not norm_suite:
+        raise ValueError(
+            f'Unsupported suite "{suite}". Supported suites: {", ".join(SUPPORTED_SUITES)}.'
+        )
     norm_rt = str(runtime or "uvx").strip().lower()
     if norm_rt == "uvx":
         base: Dict[str, Any] = {"command": "uvx", "args": ["webin-mcp"]}
@@ -3176,6 +3395,9 @@ def build_server_entry(
             f'Unsupported runtime "{runtime}". Supported runtimes: uvx, npx, python, webin-mcp.'
         )
 
+    if norm_suite != "all":
+        base["args"] = [*base["args"], "--suite", norm_suite]
+
     entry: Dict[str, Any] = {"type": "stdio", **base} if client == "vscode" else dict(base)
     # Keep workspace-local .vscode/mcp.json free of raw keys to prevent accidental git commits.
     if env_key and client != "vscode":
@@ -3188,6 +3410,7 @@ def install_client_config(
     *,
     dry_run: bool = False,
     runtime: str = "uvx",
+    suite: str = "all",
     server_name: str = DEFAULT_SERVER_NAME,
     config_path: Optional[Path] = None,
     cwd: Optional[Path] = None,
@@ -3201,6 +3424,13 @@ def install_client_config(
     ] = _default_http_post,
     skip_trial: bool = False,
 ) -> Dict[str, Any]:
+    norm_suite = normalize_suite(suite)
+    if not norm_suite:
+        return {
+            "ok": False,
+            "error": "UNSUPPORTED_SUITE",
+            "message": f'Unsupported suite "{suite}". Supported suites: {", ".join(SUPPORTED_SUITES)}.',
+        }
     spec = resolve_client_config_spec(
         raw_client,
         platform=platform,
@@ -3283,10 +3513,10 @@ def install_client_config(
         }
     elif (
         status_before.get("configured")
-        and status_before.get("authSource") == "cached_trial_key"
+        and status_before.get("authSource") in ("saved_pro_key", "cached_trial_key")
     ):
         auth_info = {
-            "status": "cached_trial_key",
+            "status": status_before.get("authSource"),
             "keyMasked": status_before.get("keyMasked"),
             "credentialsPath": str(creds.credentials_path),
             "newlyProvisioned": False,
@@ -3328,6 +3558,7 @@ def install_client_config(
         client=spec["client"],
         runtime=runtime,
         env_key=env_key,
+        suite=norm_suite,
     )
 
     merged_section = {**existing_section, server_name: server_entry}
@@ -3350,6 +3581,8 @@ def install_client_config(
         "version": BRIDGE_VERSION,
         "client": spec["client"],
         "displayName": spec["displayName"],
+        "suite": norm_suite,
+        "toolsExposed": len(get_mcp_tools_list(norm_suite)),
         "dryRun": bool(dry_run),
         "configPath": str(target_path),
         "fileExisted": file_existed,
@@ -4031,6 +4264,29 @@ def _has_flag(args: List[str], flag: str) -> bool:
     return flag in args or any(a.startswith(f"{flag}=") for a in args)
 
 
+def format_set_key_report(result: Dict[str, Any]) -> str:
+    if not result.get("ok"):
+        lines = [
+            f"[{BRIDGE_NAME}] API key activation failed: {result.get('message')}",
+            f"Get an instant All-Access Pro Key ($19/mo · {TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} APIs · 10,000 calls/mo):",
+            f"  {result.get('upgradeUrl') or UPGRADE_LINKS['polarAllAccess19']}",
+        ]
+        return "\n".join(lines)
+
+    key_label = "Trial Key" if result.get("isTrial") else "Pro API Key"
+    lines = [
+        f"{BRIDGE_NAME} v{BRIDGE_VERSION} — {key_label} Activated!",
+        f"Status        : VERIFIED LIVE (HTTP {result.get('httpStatus')} · {result.get('authMode')})",
+        f"API Key       : {result.get('keyMasked')}",
+        f"Auth Source   : {result.get('authSource')}",
+        f"Saved At      : {result.get('credentialsPath')} (0600)",
+        f"Unlocked      : All {result.get('worksAcrossAllGateways', TOTAL_GATEWAYS)} gateways · {result.get('paidEndpointsUnlocked', TOTAL_PAID_APIS)} commercial APIs",
+        "",
+        "Claude Desktop, Cursor, Windsurf, Cline, and Codex will automatically use this saved key on next launch — zero manual JSON editing required!",
+    ]
+    return "\n".join(lines)
+
+
 def _configure_utf8_stdio() -> None:
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -4053,8 +4309,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             f"{BRIDGE_NAME} v{BRIDGE_VERSION} (Python) — Webin Studio Unified All-Access MCP Bridge\n"
             f"Aggregates {TOTAL_GATEWAYS} live Cloudflare Workers gateways ({TOTAL_PAID_APIS} paid APIs) into 1 MCP server.\n\n"
             "USAGE:\n"
-            "  webin-mcp                               Start MCP stdio JSON-RPC 2.0 server\n"
+            "  webin-mcp [--suite devsecops|fintech|all]\n"
+            "                                          Start MCP stdio JSON-RPC 2.0 server (default suite: all)\n"
+            "  webin-mcp --set-key <WEBIN_API_KEY>     Validate live & save Pro key to ~/.webin-mcp/credentials.json (0600)\n"
             f"  webin-mcp --install <client>            1-command IDE auto-installer ({' | '.join(SUPPORTED_CLIENTS)})\n"
+            "            [--suite devsecops|fintech|all]\n"
+            "                                          Restrict exposed MCP tools (~65% less prompt bloat)\n"
             "            [--dry-run]                   Preview merged JSON without writing files\n"
             "            [--runtime uvx|npx|python]    Launcher command (default: uvx)\n"
             "            [--config-path <path>]        Override target config path\n"
@@ -4064,13 +4324,47 @@ def main(argv: Optional[List[str]] = None) -> int:
             "            [--dry-run] [--global]        Preview or install Claude skill globally (~/.claude/skills)\n"
             "            [--output-path <path>]        Override target skill/rule file path\n"
             "  webin-mcp --demo [--preview] [--json]   Run 3 parallel live calls (SEC, Web ASM, GeoRisk) in ~3s\n"
-            f"  webin-mcp --list-tools                  List all {len(TOOL_SPECS)} flagship composite MCP tools\n"
-            "  webin-mcp --status                      Inspect active key, cached trial quota & upgrade links\n"
+            f"  webin-mcp --list-tools [--suite <name>] List flagship MCP tools (all {len(TOOL_SPECS)}, devsecops 6, or fintech 6)\n"
+            "  webin-mcp --status [--suite <name>]     Inspect active key, cached trial quota & upgrade links\n"
             "  webin-mcp --provision-trial             Mint & cache a free 25-call cross-gateway trial key\n\n"
             f"Polar.sh $19/mo All-Access Pro Key ({TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} APIs · 10,000 calls/mo):\n"
             f"  {UPGRADE_LINKS['polarAllAccess19']}\n"
         )
         return 0
+
+    raw_suite = _get_flag_value(args, "--suite") if _has_flag(args, "--suite") else None
+    suite = normalize_suite(raw_suite)
+    if not suite:
+        print(
+            f"[{BRIDGE_NAME}] Invalid --suite \"{raw_suite}\". Supported suites: {' | '.join(SUPPORTED_SUITES)}",
+            file=sys.stderr,
+        )
+        return 1
+
+    if _has_flag(args, "--set-key"):
+        raw_key = _get_flag_value(args, "--set-key")
+        as_json = "--json" in args
+        if not raw_key or not clean_api_key(raw_key):
+            err_res = {
+                "ok": False,
+                "error": "EMPTY_API_KEY",
+                "message": "Usage: webin-mcp --set-key <WEBIN_API_KEY> [--json]",
+                "upgradeUrl": UPGRADE_LINKS["polarAllAccess19"],
+            }
+            if as_json:
+                print(json.dumps(err_res, indent=2))
+            else:
+                print(format_set_key_report(err_res), file=sys.stderr)
+            return 1
+        mgr = CredentialManager()
+        res = mgr.set_api_key(raw_key)
+        if as_json:
+            print(json.dumps(res, indent=2))
+        elif not res.get("ok"):
+            print(format_set_key_report(res), file=sys.stderr)
+        else:
+            print(format_set_key_report(res))
+        return 0 if res.get("ok") else 1
 
     if _has_flag(args, "--install-skill"):
         raw_skill = _get_flag_value(args, "--install-skill")
@@ -4102,7 +4396,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         raw_client = _get_flag_value(args, "--install")
         if not raw_client or not normalize_client(raw_client):
             print(
-                f"[{BRIDGE_NAME}] Usage: webin-mcp --install <{'|'.join(SUPPORTED_CLIENTS)}> [--dry-run] [--runtime uvx|npx|python]",
+                f"[{BRIDGE_NAME}] Usage: webin-mcp --install <{'|'.join(SUPPORTED_CLIENTS)}> [--suite devsecops|fintech|all] [--dry-run] [--runtime uvx|npx|python]",
                 file=sys.stderr,
             )
             return 1
@@ -4116,6 +4410,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             raw_client,
             dry_run=dry_run,
             runtime=runtime,
+            suite=suite,
             config_path=Path(cfg_override) if cfg_override else None,
             skip_trial=skip_trial,
         )
@@ -4138,12 +4433,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0 if res.get("ok") else 1
 
     if "--list-tools" in args:
-        for tool in get_mcp_tools_list():
+        for tool in get_mcp_tools_list(suite):
             print(f"- {tool['name']}: {tool['title']}")
         return 0
 
     if "--status" in args:
-        srv = WebinMcpBridgeServer()
+        srv = WebinMcpBridgeServer(suite=suite)
         res = srv.execute_account_status()
         print(res["content"][0]["text"])
         return 0
@@ -4183,7 +4478,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         )
         return 0
 
-    run_stdio_loop()
+    run_stdio_loop(WebinMcpBridgeServer(suite=suite))
     return 0
 
 

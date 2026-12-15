@@ -15,9 +15,12 @@ import path from "node:path";
 import {
   BRIDGE_NAME,
   BRIDGE_VERSION,
+  SUPPORTED_SUITES,
   TOTAL_GATEWAYS,
   TOTAL_PAID_APIS,
   UPGRADE_LINKS,
+  getMcpToolsList,
+  normalizeSuite,
 } from "./catalog.mjs";
 import { CredentialManager, maskApiKey } from "./credentials.mjs";
 
@@ -119,7 +122,14 @@ export function buildServerEntry({
   runtime = "uvx",
   envKey = "",
   binPath = null,
+  suite = "all",
 } = {}) {
+  const normSuite = normalizeSuite(suite);
+  if (!normSuite) {
+    throw new Error(
+      `Unsupported suite "${suite}". Supported suites: ${SUPPORTED_SUITES.join(", ")}.`
+    );
+  }
   const normalizedRuntime = String(runtime || "uvx")
     .trim()
     .toLowerCase();
@@ -136,6 +146,10 @@ export function buildServerEntry({
     );
   }
 
+  if (normSuite !== "all") {
+    base.args = [...base.args, "--suite", normSuite];
+  }
+
   const entry = client === "vscode" ? { type: "stdio", ...base } : { ...base };
 
   // Avoid embedding raw API keys into workspace-local .vscode/mcp.json (which may be committed to git).
@@ -149,6 +163,7 @@ export async function installClientConfig({
   client: rawClient,
   dryRun = false,
   runtime = "uvx",
+  suite = "all",
   serverName = DEFAULT_SERVER_NAME,
   configPath = null,
   cwd = process.cwd(),
@@ -161,6 +176,14 @@ export async function installClientConfig({
   skipTrial = false,
   binPath = null,
 } = {}) {
+  const normSuite = normalizeSuite(suite);
+  if (!normSuite) {
+    return {
+      ok: false,
+      error: "UNSUPPORTED_SUITE",
+      message: `Unsupported suite "${suite}". Supported suites: ${SUPPORTED_SUITES.join(", ")}.`,
+    };
+  }
   const spec = resolveClientConfigSpec(rawClient, {
     platform,
     env,
@@ -250,9 +273,13 @@ export async function installClientConfig({
       newlyProvisioned: false,
       remaining: statusBefore.remaining,
     };
-  } else if (statusBefore.configured && statusBefore.authSource === "cached_trial_key") {
+  } else if (
+    statusBefore.configured &&
+    (statusBefore.authSource === "saved_pro_key" ||
+      statusBefore.authSource === "cached_trial_key")
+  ) {
     authInfo = {
-      status: "cached_trial_key",
+      status: statusBefore.authSource,
       keyMasked: statusBefore.keyMasked,
       credentialsPath: creds.credentialsPath,
       newlyProvisioned: false,
@@ -294,6 +321,7 @@ export async function installClientConfig({
     runtime,
     envKey,
     binPath,
+    suite: normSuite,
   });
 
   const mergedConfig = {
