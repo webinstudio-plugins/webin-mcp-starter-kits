@@ -29,14 +29,18 @@ POLAR_PRO_URL = (
 
 
 class TestCatalogAndSchemas(unittest.TestCase):
-    def test_all_13_gateways_and_118_apis_covered(self) -> None:
+    def test_all_13_gateways_and_122_apis_covered(self) -> None:
         self.assertEqual(bridge.TOTAL_GATEWAYS, 13)
-        self.assertEqual(bridge.TOTAL_PAID_APIS, 118)
+        self.assertEqual(bridge.TOTAL_PAID_APIS, 122)
         tools = bridge.get_mcp_tools_list()
-        self.assertEqual(len(tools), 16)
+        self.assertEqual(len(tools), 20)
         tool_names = {t["name"] for t in tools}
         self.assertIn("webin_due_diligence_dossier", tool_names)
         self.assertIn("webin_pre_deploy_safety_check", tool_names)
+        self.assertIn("webin_sec_13f_qoq_diff", tool_names)
+        self.assertIn("webin_sec_form4_insider_buys", tool_names)
+        self.assertIn("webin_security_headers_compat", tool_names)
+        self.assertIn("webin_security_headers_batch", tool_names)
 
         covered = {
             spec["gatewayKey"] for spec in bridge.TOOL_SPECS if spec.get("gatewayKey")
@@ -228,18 +232,18 @@ class TestAutoTrialAndConversion(unittest.TestCase):
         lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "webin-mcp")
-        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.3.1")
+        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.3.2")
         self.assertEqual(lines[1]["result"], {})
-        self.assertEqual(len(lines[2]["result"]["tools"]), 16)
+        self.assertEqual(len(lines[2]["result"]["tools"]), 20)
 
 
-class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
-    def test_version_1_3_1_parity(self) -> None:
-        self.assertEqual(bridge.BRIDGE_VERSION, "1.3.1")
+class TestV132InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
+    def test_version_1_3_2_parity(self) -> None:
+        self.assertEqual(bridge.BRIDGE_VERSION, "1.3.2")
         pyproject_txt = (BRIDGE_DIR / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "1.3.1"', pyproject_txt)
+        self.assertIn('version = "1.3.2"', pyproject_txt)
         pkg_json = json.loads((BRIDGE_DIR / "package.json").read_text(encoding="utf-8"))
-        self.assertEqual(pkg_json["version"], "1.3.1")
+        self.assertEqual(pkg_json["version"], "1.3.2")
         readme_txt = (BRIDGE_DIR / "README.md").read_text(encoding="utf-8")
         self.assertIn("<!-- mcp-name: io.github.webinstudio-plugins/webin-all-access-mcp -->", readme_txt)
         self.assertIn("$19/mo", readme_txt)
@@ -257,7 +261,7 @@ class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
             timeout=15,
             check=True,
         )
-        self.assertIn("webin-mcp 1.3.1", proc.stdout)
+        self.assertIn("webin-mcp 1.3.2", proc.stdout)
 
     def test_install_dry_run_all_four_clients_and_platforms(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -959,11 +963,13 @@ class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
         dev_tools = bridge.get_mcp_tools_list("devsecops")
         fin_tools = bridge.get_mcp_tools_list("fintech")
 
-        self.assertEqual(len(all_tools), 16)
+        self.assertEqual(len(all_tools), 20)
         self.assertEqual(
             [t["name"] for t in dev_tools],
             [
                 "webin_pre_deploy_safety_check",
+                "webin_security_headers_compat",
+                "webin_security_headers_batch",
                 "webin_cve_kev_triage",
                 "webin_oss_supplychain_audit",
                 "webin_cloud_status_radar",
@@ -975,6 +981,8 @@ class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
             [t["name"] for t in fin_tools],
             [
                 "webin_due_diligence_dossier",
+                "webin_sec_13f_qoq_diff",
+                "webin_sec_form4_insider_buys",
                 "webin_sec_edgar_intel",
                 "webin_kyb_ofac_screen",
                 "webin_fed_macro_liquidity",
@@ -983,12 +991,31 @@ class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
             ],
         )
 
-        # Confirm significant prompt token/schema reduction (>55% smaller serialized payload)
+        # Verify all 4 new v1.3.2 flagship resolvers
+        p1, b1 = bridge.TOOL_SPEC_MAP["webin_sec_13f_qoq_diff"]["resolver"]({})
+        self.assertEqual(p1, "/v1/sec/13f-qoq-diff")
+        self.assertEqual(b1, {"cik": "0001067983"})
+
+        p2, b2 = bridge.TOOL_SPEC_MAP["webin_sec_form4_insider_buys"]["resolver"]({"ticker": "INTC"})
+        self.assertEqual(p2, "/v1/sec/form4-insider-buys-feed")
+        self.assertEqual(b2, {"ticker": "INTC", "minUsd": 250000})
+
+        p3, b3 = bridge.TOOL_SPEC_MAP["webin_security_headers_compat"]["resolver"]({"domain": "stripe.com"})
+        self.assertEqual(p3, "/v1/security-headers-compat")
+        self.assertEqual(b3, {"url": "https://stripe.com"})
+
+        p4, b4 = bridge.TOOL_SPEC_MAP["webin_security_headers_batch"]["resolver"](
+            {"urls": ["https://stripe.com", "https://github.com"], "minGrade": "a"}
+        )
+        self.assertEqual(p4, "/v1/security-headers-batch")
+        self.assertEqual(b4, {"urls": ["https://stripe.com", "https://github.com"], "minGrade": "A"})
+
+        # Confirm significant prompt token/schema reduction (>50% smaller serialized payload)
         all_bytes = len(json.dumps(all_tools))
         dev_bytes = len(json.dumps(dev_tools))
         fin_bytes = len(json.dumps(fin_tools))
-        self.assertLess(dev_bytes / all_bytes, 0.45)
-        self.assertLess(fin_bytes / all_bytes, 0.45)
+        self.assertLess(dev_bytes / all_bytes, 0.50)
+        self.assertLess(fin_bytes / all_bytes, 0.50)
 
         # Invalid suite raises ValueError
         with self.assertRaises(ValueError):
@@ -998,12 +1025,12 @@ class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
         srv_dev = bridge.WebinMcpBridgeServer(suite="devsecops")
         list_resp = srv_dev.handle_message({"jsonrpc": "2.0", "id": 10, "method": "tools/list"})
         assert list_resp is not None
-        self.assertEqual(len(list_resp["result"]["tools"]), 6)
+        self.assertEqual(len(list_resp["result"]["tools"]), 8)
         st_payload = json.loads(srv_dev.execute_account_status()["content"][0]["text"])
         self.assertEqual(st_payload["bridge"]["suite"], "devsecops")
-        self.assertEqual(st_payload["bridge"]["toolsExposed"], 6)
+        self.assertEqual(st_payload["bridge"]["toolsExposed"], 8)
 
-        # CLI stdio subprocess with --suite fintech exposes 6 tools
+        # CLI stdio subprocess with --suite fintech exposes 8 tools
         script = str(BRIDGE_DIR / "webin_mcp_bridge.py")
         proc = subprocess.run(
             [sys.executable, script, "--suite", "fintech"],
@@ -1014,7 +1041,7 @@ class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
             check=True,
         )
         stdio_resp = json.loads(proc.stdout.strip())
-        self.assertEqual(len(stdio_resp["result"]["tools"]), 6)
+        self.assertEqual(len(stdio_resp["result"]["tools"]), 8)
         self.assertEqual(stdio_resp["result"]["tools"][0]["name"], "webin_due_diligence_dossier")
 
         # CLI --install claude --suite devsecops --dry-run --json includes ["--suite", "devsecops"]
@@ -1028,7 +1055,7 @@ class TestV131InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
         inst_data = json.loads(inst_proc.stdout)
         self.assertTrue(inst_data["ok"])
         self.assertEqual(inst_data["suite"], "devsecops")
-        self.assertEqual(inst_data["toolsExposed"], 6)
+        self.assertEqual(inst_data["toolsExposed"], 8)
         self.assertEqual(
             inst_data["serverEntry"],
             {"command": "uvx", "args": ["webin-mcp", "--suite", "devsecops"]},

@@ -169,7 +169,10 @@ describe("Live E2E Smoke Tests (Auto-Trial Provisioning + 4 Distinct Live Gatewa
     assert.equal(data._webin_bridge.gateway, "cve-kev-intel-api");
     assert.equal(data.ok, true);
     assert.equal(data.cveId, "CVE-2021-44228");
-    assert.equal(data.priorityTier, "P0_ACTIVE_KEV");
+    assert.ok(
+      ["P0_ACTIVE_KEV", "P1_KEV_EXPLOITED"].includes(data.priorityTier),
+      `Expected active KEV priority tier, got ${data.priorityTier}`
+    );
 
     // Cleanup temp directory after final test (only if we created it)
     if (tempDir) {

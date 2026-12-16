@@ -1,10 +1,10 @@
 /**
- * Webin Studio Unified MCP Bridge — 13 Gateways / 118 Paid APIs Catalog & Tool Definitions
+ * Webin Studio Unified MCP Bridge — 13 Gateways / 122 Paid APIs Catalog & Tool Definitions
  * Zero external dependencies (Node.js 20+ stdlib only).
  */
 
 export const BRIDGE_NAME = "webin-mcp";
-export const BRIDGE_VERSION = "1.3.1";
+export const BRIDGE_VERSION = "1.3.2";
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const USER_AGENT = `webin-mcp/${BRIDGE_VERSION} (+https://github.com/webinstudio-plugins/webin-mcp-starter-kits)`;
 
@@ -17,6 +17,8 @@ export const SUPPORTED_SUITES = ["all", "devsecops", "fintech"];
 export const SUITE_TOOLS = {
   devsecops: [
     "webin_pre_deploy_safety_check",
+    "webin_security_headers_compat",
+    "webin_security_headers_batch",
     "webin_cve_kev_triage",
     "webin_oss_supplychain_audit",
     "webin_cloud_status_radar",
@@ -25,6 +27,8 @@ export const SUITE_TOOLS = {
   ],
   fintech: [
     "webin_due_diligence_dossier",
+    "webin_sec_13f_qoq_diff",
+    "webin_sec_form4_insider_buys",
     "webin_sec_edgar_intel",
     "webin_kyb_ofac_screen",
     "webin_fed_macro_liquidity",
@@ -48,9 +52,9 @@ export const UPGRADE_LINKS = {
 export const GATEWAYS = {
   sec: {
     id: "sec-edgar-api",
-    name: "SEC EDGAR Form 4, 13F & GAAP Financials",
+    name: "SEC EDGAR Form 4, 13F QoQ Diff & GAAP Financials",
     baseUrl: "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev",
-    endpointsCount: 6,
+    endpointsCount: 8,
   },
   fda: {
     id: "fda-clinical-api",
@@ -102,9 +106,9 @@ export const GATEWAYS = {
   },
   asm: {
     id: "web-asm-techstack-api",
-    name: "Website Tech Stack, HTTP Security Headers, CT Subdomains & AI Policy",
+    name: "Website Tech Stack, SecurityHeaders Drop-In, CT Subdomains & AI Policy",
     baseUrl: "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev",
-    endpointsCount: 6,
+    endpointsCount: 8,
   },
   georisk: {
     id: "georisk-weather-api",
@@ -130,7 +134,7 @@ export const TOTAL_GATEWAYS = Object.keys(GATEWAYS).length; // 13
 export const TOTAL_PAID_APIS = Object.values(GATEWAYS).reduce(
   (sum, g) => sum + g.endpointsCount,
   0
-); // 118
+); // 122
 
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
@@ -150,7 +154,7 @@ function cleanObj(obj) {
 }
 
 /**
- * 2 Multi-Gateway Composite Workflow Tools + 13 Flagship Vertical Gateway Tools + 1 Local Status Tool (16 total)
+ * 2 Multi-Gateway Composite Workflow Tools + 4 Flagship v1.1.0 High-WTP Tools + 13 Vertical Gateway Tools + 1 Local Status Tool (20 total)
  */
 export const TOOL_SPECS = [
   {
@@ -254,6 +258,161 @@ export const TOOL_SPECS = [
     },
   },
   {
+    name: "webin_sec_13f_qoq_diff",
+    gatewayKey: "sec",
+    title: "SEC 13F-HR CUSIP-Deduped QoQ Institutional Portfolio Diff (D1-Cached)",
+    description:
+      "Compute CUSIP-deduplicated Form 13F-HR quarter-over-quarter institutional portfolio diffs (newPositions, exitedPositions, increasedPositions, decreasedPositions, sharesDelta, pctChange, valueDeltaUsd) for Berkshire Hathaway (0001067983), 30+ legendary managers, or any 10-digit SEC CIK.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "SEC 13F-HR QoQ Portfolio Diff (D1-Cached)",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        cik: {
+          type: "string",
+          description: "10-digit SEC CIK (e.g. 0001067983) or manager slug.",
+        },
+        manager: {
+          type: "string",
+          description: "Alias for cik (e.g. berkshire, bridgewater, scion).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 200,
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const body = cleanObj({
+        cik: args.cik,
+        manager: args.manager,
+        limit: args.limit,
+      });
+      if (!body.cik && !body.manager) body.cik = "0001067983";
+      return { path: "/v1/sec/13f-qoq-diff", body };
+    },
+  },
+  {
+    name: "webin_sec_form4_insider_buys",
+    gatewayKey: "sec",
+    title: "SEC Form 4 High-Signal C-Suite Open-Market Buys Feed (Code P >= $250k)",
+    description:
+      "Fetch zero-noise C-suite & Director SEC Form 4 open-market stock purchases strictly filtered to transactionCode=P >= $250,000 USD (eliminating RSU grants, option exercises & 10b5-1 noise), backed by daily-refreshed D1 storage and live SEC EDGAR Form 4 XML parsing.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "SEC Form 4 C-Suite Open-Market Buys (>= $250k)",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        minUsd: {
+          type: "number",
+          minimum: 10000,
+          description: "Min purchase USD (default 250000).",
+        },
+        ticker: {
+          type: "string",
+          description: "Optional US stock ticker filter.",
+        },
+        days: { type: "integer", minimum: 1, maximum: 730 },
+        exclude10b51: { type: "boolean" },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    },
+    resolveRoute(args = {}) {
+      const body = cleanObj({
+        minUsd: args.minUsd,
+        ticker: args.ticker,
+        days: args.days,
+        exclude10b51: args.exclude10b51,
+        limit: args.limit,
+      });
+      if (body.minUsd === undefined) body.minUsd = 250000;
+      return { path: "/v1/sec/form4-insider-buys-feed", body };
+    },
+  },
+  {
+    name: "webin_security_headers_compat",
+    gatewayKey: "asm",
+    title: "SecurityHeaders.com Drop-In Replacement Grader & Framework Fixes (A+ to F)",
+    description:
+      "Drop-in REST replacement for SecurityHeaders.com (sunsetting April 2026). Grades all 6 canonical headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy) plus Server/X-Powered-By/COOP leak checks with copy-paste Nginx, Cloudflare Workers, Vercel & Next.js fixes.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "SecurityHeaders.com Drop-In Grader & Fixes",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: {
+          type: "string",
+          description: "Public HTTPS URL to grade (e.g. https://stripe.com).",
+        },
+        domain: {
+          type: "string",
+          description: "Optional bare domain alias (e.g. stripe.com).",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      const rawUrl = String(args.url || "").trim();
+      const rawDomain = String(args.domain || "").trim();
+      let target = "https://stripe.com";
+      if (rawUrl) {
+        target = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      } else if (rawDomain) {
+        target = /^https?:\/\//i.test(rawDomain) ? rawDomain : `https://${rawDomain}`;
+      }
+      return { path: "/v1/security-headers-compat", body: { url: target } };
+    },
+  },
+  {
+    name: "webin_security_headers_batch",
+    gatewayKey: "asm",
+    title: "CI/CD Batch Security Headers Gate (Up to 20 URLs · minGrade Pass/Fail)",
+    description:
+      "Audit up to 20 public URLs in parallel against all 6 canonical SecurityHeaders.com headers + info-leak checks in one call, returning per-URL A+..F grades and a deterministic ciPassed CI/CD gate.",
+    annotations: {
+      ...READ_ONLY_ANNOTATIONS,
+      title: "CI/CD 20-URL Batch Security Headers Gate",
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        urls: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: 20,
+          description: "1-20 public URLs to audit in parallel.",
+        },
+        minGrade: {
+          type: "string",
+          enum: ["A+", "A", "B", "C", "D", "E", "F"],
+          description: "Min grade for ciPassed=true (default B).",
+        },
+      },
+    },
+    resolveRoute(args = {}) {
+      let urls = [];
+      if (Array.isArray(args.urls)) {
+        urls = args.urls.map((u) => String(u || "").trim()).filter(Boolean).slice(0, 20);
+      } else if (typeof args.urls === "string") {
+        urls = args.urls.split(",").map((u) => u.trim()).filter(Boolean).slice(0, 20);
+      }
+      if (urls.length === 0) {
+        urls = ["https://stripe.com", "https://github.com"];
+      }
+      const body = { urls };
+      const minGrade = String(args.minGrade || "").trim().toUpperCase();
+      if (minGrade) body.minGrade = minGrade;
+      return { path: "/v1/security-headers-batch", body };
+    },
+  },
+  {
     name: "webin_sec_edgar_intel",
     gatewayKey: "sec",
     title: "SEC EDGAR Form 4 Insiders, 13F Hedge Funds & GAAP Financials",
@@ -271,6 +430,8 @@ export const TOOL_SPECS = [
           enum: [
             "insider_trades",
             "13f_holdings",
+            "13f_qoq_diff",
+            "form4_insider_buys_feed",
             "financials",
             "company_resolve",
             "recent_filings",
@@ -282,6 +443,10 @@ export const TOOL_SPECS = [
         ticker: {
           type: "string",
           description: "US stock ticker or CIK (e.g. TSLA, NVDA, AAPL).",
+        },
+        cik: {
+          type: "string",
+          description: "10-digit SEC CIK (e.g. 0001067983).",
         },
         manager: {
           type: "string",
@@ -305,6 +470,9 @@ export const TOOL_SPECS = [
           type: "string",
           description: "Comma-separated SEC form types (e.g. '10-K,10-Q,8-K,4').",
         },
+        minUsd: { type: "number" },
+        days: { type: "integer" },
+        exclude10b51: { type: "boolean" },
         limit: {
           type: "integer",
           minimum: 1,
@@ -320,6 +488,8 @@ export const TOOL_SPECS = [
       const map = {
         insider_trades: "/v1/sec/insider-trades",
         "13f_holdings": "/v1/sec/13f-holdings",
+        "13f_qoq_diff": "/v1/sec/13f-qoq-diff",
+        form4_insider_buys_feed: "/v1/sec/form4-insider-buys-feed",
         financials: "/v1/sec/financials",
         company_resolve: "/v1/sec/company-resolve",
         recent_filings: "/v1/sec/recent-filings",
@@ -328,15 +498,21 @@ export const TOOL_SPECS = [
       const path = map[mode] || map.insider_trades;
       const body = cleanObj({
         ticker: args.ticker,
+        cik: args.cik,
         manager: args.manager,
         query: args.query,
         period: args.period,
         metric: args.metric,
         forms: args.forms,
+        minUsd: args.minUsd,
+        days: args.days,
+        exclude10b51: args.exclude10b51,
         limit: args.limit,
       });
       if (mode === "insider_trades" && !body.ticker) body.ticker = "TSLA";
       if (mode === "13f_holdings" && !body.manager) body.manager = "berkshire";
+      if (mode === "13f_qoq_diff" && !body.cik && !body.manager) body.cik = "0001067983";
+      if (mode === "form4_insider_buys_feed" && body.minUsd === undefined) body.minUsd = 250000;
       if (mode === "financials" && !body.ticker) body.ticker = "NVDA";
       if (mode === "company_resolve" && !body.query) body.query = body.ticker || "AAPL";
       if (mode === "recent_filings" && !body.ticker) body.ticker = "AAPL";
@@ -1004,9 +1180,9 @@ export const TOOL_SPECS = [
   {
     name: "webin_web_asm_techstack",
     gatewayKey: "asm",
-    title: "Website Tech Stack (75+ BuiltWith Alt), HTTP Security Headers & ASM",
+    title: "Website Tech Stack (101+ BuiltWith Alt), HTTP Security Headers & ASM",
     description:
-      "Run full external Attack Surface Management (ASM) dossiers or targeted scans: fingerprint 75+ website technologies/frameworks/CDNs/SaaS signals, grade HTTP security headers (HSTS/CSP/CORS), discover TLS Certificate Transparency subdomains, audit AI crawler policies (robots.txt/llms.txt/security.txt), and trace HTTP redirect chains.",
+      "Run full external Attack Surface Management (ASM) dossiers or targeted scans: fingerprint 101+ website technologies/frameworks/CDNs/SaaS signals, grade HTTP security headers (HSTS/CSP/CORS), discover TLS Certificate Transparency subdomains, audit AI crawler policies (robots.txt/llms.txt/security.txt), and trace HTTP redirect chains.",
     annotations: {
       ...READ_ONLY_ANNOTATIONS,
       title: "Website Tech Stack & Security ASM Scanner",
@@ -1020,6 +1196,8 @@ export const TOOL_SPECS = [
             "site_dossier",
             "tech_stack",
             "security_headers",
+            "security_headers_compat",
+            "security_headers_batch",
             "ct_subdomains",
             "ai_crawler_policy",
             "redirect_chain",
@@ -1033,28 +1211,60 @@ export const TOOL_SPECS = [
         },
         url: {
           type: "string",
-          description: "Full public HTTP/HTTPS URL for redirect_chain (e.g. http://stripe.com).",
+          description: "Full public HTTP/HTTPS URL for redirect_chain or security_headers_compat (e.g. https://stripe.com).",
+        },
+        urls: {
+          type: "array",
+          items: { type: "string" },
+          description: "1-20 public URLs for security_headers_batch.",
+        },
+        minGrade: {
+          type: "string",
+          description: "Minimum required grade for security_headers_batch (default B).",
         },
       },
     },
     resolveRoute(args = {}) {
       const mode =
-        args.mode || (args.url && !args.domain ? "redirect_chain" : "site_dossier");
+        args.mode ||
+        (args.urls
+          ? "security_headers_batch"
+          : args.url && !args.domain
+            ? "redirect_chain"
+            : "site_dossier");
       const map = {
         site_dossier: "/v1/asm/site-dossier",
         tech_stack: "/v1/asm/tech-stack",
         security_headers: "/v1/asm/security-headers",
+        security_headers_compat: "/v1/security-headers-compat",
+        security_headers_batch: "/v1/security-headers-batch",
         ct_subdomains: "/v1/asm/ct-subdomains",
         ai_crawler_policy: "/v1/asm/ai-crawler-policy",
         redirect_chain: "/v1/asm/redirect-chain",
       };
       const path = map[mode] || map.site_dossier;
+      if (mode === "security_headers_batch") {
+        let urls = [];
+        if (Array.isArray(args.urls)) {
+          urls = args.urls.map((u) => String(u || "").trim()).filter(Boolean).slice(0, 20);
+        } else if (typeof args.urls === "string") {
+          urls = args.urls.split(",").map((u) => u.trim()).filter(Boolean).slice(0, 20);
+        }
+        if (urls.length === 0) urls = ["https://stripe.com", "https://github.com"];
+        const body = { urls };
+        const minGrade = String(args.minGrade || "").trim().toUpperCase();
+        if (minGrade) body.minGrade = minGrade;
+        return { path, body };
+      }
       const body = cleanObj({
         domain: args.domain,
         url: args.url,
       });
       if (mode === "redirect_chain") {
         if (!body.url) body.url = body.domain ? `http://${body.domain}` : "http://stripe.com";
+      } else if (mode === "security_headers_compat") {
+        if (!body.url) body.url = body.domain ? `https://${body.domain}` : "https://stripe.com";
+        delete body.domain;
       } else if (!body.domain) {
         body.domain = "stripe.com";
       }
@@ -1381,7 +1591,7 @@ export const TOOL_SPECS = [
     localOnly: true,
     title: "Webin Studio Auth Status, Trial Quota & 13-Gateway Catalog",
     description:
-      "Inspect your active Webin Studio API key source (WEBIN_API_KEY env vs auto-provisioned ~/.webin-mcp/credentials.json trial key), remaining free trial calls, full 13-gateway / 118-API catalog, and instant Polar.sh $19/mo All-Access Pro upgrade links. Never exposes raw secrets and consumes 0 API calls.",
+      "Inspect your active Webin Studio API key source (WEBIN_API_KEY env vs auto-provisioned ~/.webin-mcp/credentials.json trial key), remaining free trial calls, full 13-gateway / 122-API catalog, and instant Polar.sh $19/mo All-Access Pro upgrade links. Never exposes raw secrets and consumes 0 API calls.",
     annotations: {
       ...READ_ONLY_ANNOTATIONS,
       openWorldHint: false,

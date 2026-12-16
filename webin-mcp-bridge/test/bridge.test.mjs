@@ -61,16 +61,20 @@ function makeFakeResponse(body, { status = 200, headers = {} } = {}) {
 }
 
 describe("Catalog & Tool Metadata", () => {
-  it("covers all 13 live gateways and 118 paid APIs with 16 read-only MCP tools", () => {
+  it("covers all 13 live gateways and 122 paid APIs with 20 read-only MCP tools", () => {
     assert.equal(TOTAL_GATEWAYS, 13);
-    assert.equal(TOTAL_PAID_APIS, 118);
+    assert.equal(TOTAL_PAID_APIS, 122);
 
     const tools = getMcpToolsList();
-    assert.ok(tools.length >= 15, `Expected >=15 tools, got ${tools.length}`);
-    assert.equal(tools.length, 16);
+    assert.ok(tools.length >= 20, `Expected >=20 tools, got ${tools.length}`);
+    assert.equal(tools.length, 20);
     const toolNames = new Set(tools.map((t) => t.name));
     assert.ok(toolNames.has("webin_due_diligence_dossier"));
     assert.ok(toolNames.has("webin_pre_deploy_safety_check"));
+    assert.ok(toolNames.has("webin_sec_13f_qoq_diff"));
+    assert.ok(toolNames.has("webin_sec_form4_insider_buys"));
+    assert.ok(toolNames.has("webin_security_headers_compat"));
+    assert.ok(toolNames.has("webin_security_headers_batch"));
 
     const coveredGateways = new Set(
       TOOL_SPECS.filter((t) => t.gatewayKey).map((t) => t.gatewayKey)
@@ -258,7 +262,7 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
       assert.deepEqual(pingResp.result, {});
 
       const listResp = await srv.handleMessage({ jsonrpc: "2.0", id: 3, method: "tools/list" });
-      assert.equal(listResp.result.tools.length, 16);
+      assert.equal(listResp.result.tools.length, 20);
 
       const statusResp = await srv.handleMessage({
         jsonrpc: "2.0",
@@ -269,7 +273,7 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
       assert.equal(statusResp.result.isError, false);
       const parsedStatus = JSON.parse(statusResp.result.content[0].text);
       assert.equal(parsedStatus.bridge.totalGateways, 13);
-      assert.equal(parsedStatus.bridge.totalPaidApis, 118);
+      assert.equal(parsedStatus.bridge.totalPaidApis, 122);
       assert.equal(parsedStatus.upgrade.polarAllAccess19, POLAR_PRO_URL);
 
       const unknownResp = await srv.handleMessage({
@@ -428,34 +432,34 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
     await received;
     assert.equal(lines[0].id, 1);
     assert.equal(lines[0].result.serverInfo.name, "webin-mcp");
-    assert.equal(lines[0].result.serverInfo.version, "1.3.1");
+    assert.equal(lines[0].result.serverInfo.version, "1.3.2");
     assert.equal(lines[1].id, 2);
     assert.deepEqual(lines[1].result, {});
     assert.equal(lines[2].id, 3);
-    assert.equal(lines[2].result.tools.length, 16);
+    assert.equal(lines[2].result.tools.length, 20);
     assert.equal(stderr.trim(), "");
   });
 });
 
-describe("v1.3.1 IDE Auto-Installer (--install), Live Demo (--demo), Composite Tools, Skills (--install-skill), --set-key & --suite", () => {
-  it("bumps version to 1.3.1 consistently across catalog, package.json, pyproject.toml & CLI", () => {
-    assert.equal(BRIDGE_VERSION, "1.3.1");
+describe("v1.3.2 IDE Auto-Installer (--install), Live Demo (--demo), Composite Tools, Skills (--install-skill), --set-key & --suite", () => {
+  it("bumps version to 1.3.2 consistently across catalog, package.json, pyproject.toml & CLI", () => {
+    assert.equal(BRIDGE_VERSION, "1.3.2");
     const pkg = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")
     );
-    assert.equal(pkg.version, "1.3.1");
+    assert.equal(pkg.version, "1.3.2");
     const pyproj = fs.readFileSync(
       path.resolve(__dirname, "..", "pyproject.toml"),
       "utf8"
     );
-    assert.ok(pyproj.includes('version = "1.3.1"'));
+    assert.ok(pyproj.includes('version = "1.3.2"'));
 
     const cli = spawnSync(process.execPath, [BIN_PATH, "--version"], {
       encoding: "utf8",
       timeout: 10_000,
     });
     assert.equal(cli.status, 0);
-    assert.ok(cli.stdout.includes("webin-mcp 1.3.1"));
+    assert.ok(cli.stdout.includes("webin-mcp 1.3.2"));
   });
 
   it("supports --install <client> --dry-run across claude (mac/win/linux), cursor, windsurf, vscode", async () => {
@@ -939,13 +943,41 @@ describe("v1.3.1 IDE Auto-Installer (--install), Live Demo (--demo), Composite T
       // Suite filtering
       const devSrv = new WebinMcpBridgeServer({ suite: "devsecops" });
       const devList = await devSrv.handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" });
-      assert.equal(devList.result.tools.length, 6);
+      assert.equal(devList.result.tools.length, 8);
       assert.equal(devList.result.tools[0].name, "webin_pre_deploy_safety_check");
+      assert.ok(devList.result.tools.some((t) => t.name === "webin_security_headers_compat"));
+      assert.ok(devList.result.tools.some((t) => t.name === "webin_security_headers_batch"));
 
       const finSrv = new WebinMcpBridgeServer({ suite: "fintech" });
       const finList = await finSrv.handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-      assert.equal(finList.result.tools.length, 6);
+      assert.equal(finList.result.tools.length, 8);
       assert.equal(finList.result.tools[0].name, "webin_due_diligence_dossier");
+      assert.ok(finList.result.tools.some((t) => t.name === "webin_sec_13f_qoq_diff"));
+      assert.ok(finList.result.tools.some((t) => t.name === "webin_sec_form4_insider_buys"));
+
+      // Verify 4 new flagship route resolvers
+      assert.deepEqual(
+        TOOL_SPECS.find((t) => t.name === "webin_sec_13f_qoq_diff").resolveRoute({}),
+        { path: "/v1/sec/13f-qoq-diff", body: { cik: "0001067983" } }
+      );
+      assert.deepEqual(
+        TOOL_SPECS.find((t) => t.name === "webin_sec_form4_insider_buys").resolveRoute({ ticker: "INTC" }),
+        { path: "/v1/sec/form4-insider-buys-feed", body: { ticker: "INTC", minUsd: 250000 } }
+      );
+      assert.deepEqual(
+        TOOL_SPECS.find((t) => t.name === "webin_security_headers_compat").resolveRoute({ domain: "stripe.com" }),
+        { path: "/v1/security-headers-compat", body: { url: "https://stripe.com" } }
+      );
+      assert.deepEqual(
+        TOOL_SPECS.find((t) => t.name === "webin_security_headers_batch").resolveRoute({
+          urls: ["https://stripe.com", "https://github.com"],
+          minGrade: "a",
+        }),
+        {
+          path: "/v1/security-headers-batch",
+          body: { urls: ["https://stripe.com", "https://github.com"], minGrade: "A" },
+        }
+      );
 
       const cliInst = spawnSync(
         process.execPath,

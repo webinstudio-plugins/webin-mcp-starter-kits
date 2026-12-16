@@ -1,8 +1,8 @@
 /**
- * Webin Studio Unified MCP Stdio JSON-RPC 2.0 Server (v1.3.1)
+ * Webin Studio Unified MCP Stdio JSON-RPC 2.0 Server (v1.3.2)
  *
  * Aggregates flagship commercial endpoints across all 13 live Cloudflare Workers
- * gateways (118 paid APIs) + 2 one-call multi-gateway composite workflow tools
+ * gateways (122 paid APIs) + 2 one-call multi-gateway composite workflow tools
  * behind a single zero-signup stdio MCP bridge.
  */
 

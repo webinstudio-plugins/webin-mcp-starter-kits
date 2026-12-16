@@ -398,7 +398,7 @@ export class CredentialManager {
         code: body?.code || "trial_ip_limit_reached",
         message:
           body?.message ||
-          "Free trial key daily IP limit reached (3 keys/24h). Upgrade to Polar $19/mo All-Access Pro Key to unlock all 13 gateways (118 APIs, 10,000 calls/mo).",
+          "Free trial key daily IP limit reached (3 keys/24h). Upgrade to Polar $19/mo All-Access Pro Key to unlock all 13 gateways (122 APIs, 10,000 calls/mo).",
         upgradeUrl: body?.upgradeUrl || UPGRADE_LINKS.polarAllAccess19,
         body,
       };
@@ -431,7 +431,7 @@ export class CredentialManager {
       remaining: callsIncluded,
       exhausted: false,
       worksAcrossAllGateways: Number(body.worksAcrossAllGateways) || 13,
-      paidEndpointsUnlocked: Number(body.paidEndpointsUnlocked) || 118,
+      paidEndpointsUnlocked: Number(body.paidEndpointsUnlocked) || 122,
       provisionUrl: this.trialProvisionUrl,
       upgradeUrl: UPGRADE_LINKS.polarAllAccess19,
     };

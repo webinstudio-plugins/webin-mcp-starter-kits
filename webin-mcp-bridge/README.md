@@ -1,7 +1,7 @@
-# `webin-mcp` v1.3.1 — Unified All-Access AI-Agent MCP Bridge (13 Gateways · 118 Paid APIs · 16 MCP Tools)
+# `webin-mcp` v1.3.2 — Unified All-Access AI-Agent MCP Bridge (13 Gateways · 122 Paid APIs · 20 MCP Tools)
 
 > **1 command. Zero signup. Zero dependencies. One `$19/mo` All-Access key across 13 Cloudflare Workers edge gateways.**
-> Connect **Claude Desktop, Claude Code, Cursor, Windsurf, Cline, Codex, or VS Code Copilot** to **13 live Webin Studio edge gateways (`118` commercial APIs)** with **2 single-call composite AI-agent workflows** (`webin_due_diligence_dossier`, `webin_pre_deploy_safety_check`), **1-command IDE + Agent Skill auto-installers**, and an automatic **25-call cross-gateway free trial key** (`WEBIN_TRIAL_...`).
+> Connect **Claude Desktop, Claude Code, Cursor, Windsurf, Cline, Codex, or VS Code Copilot** to **13 live Webin Studio edge gateways (`122` commercial APIs)** with **2 single-call composite AI-agent workflows** (`webin_due_diligence_dossier`, `webin_pre_deploy_safety_check`), **4 flagship v1.1.0 tools** (`webin_sec_13f_qoq_diff`, `webin_sec_form4_insider_buys`, `webin_security_headers_compat`, `webin_security_headers_batch`), **1-command IDE + Agent Skill auto-installers**, and an automatic **25-call cross-gateway free trial key** (`WEBIN_TRIAL_...`).
 
 ---
 
@@ -11,12 +11,12 @@ Stop juggling separate vendor contracts, SDKs, and API keys just so your AI agen
 
 | Live Intelligence Capability | Comparable Standalone Vendors | Typical Paid Tier Pricing | `uvx webin-mcp` All-Access Pro (`$19/mo`) |
 | :--- | :--- | ---: | :--- |
-| SecurityHeaders API replacement (`A+`–`F`), Web Tech Stack (`101+` fingerprints), CT Subdomains & AI Crawler Policy (`llms.txt`) | **BuiltWith** Basic / **Wappalyzer** Starter | **`$250–$295/mo`** | **Included** (Web ASM & Security Headers Gateway · 6 APIs) |
+| SecurityHeaders.com drop-in replacement (`A+`–`F` + Nginx/CF/Vercel/Next.js fixes + 20-URL CI batch), Web Tech Stack (`101+` fingerprints), CT Subdomains & AI Crawler Policy (`llms.txt`) | **BuiltWith** Basic / **Wappalyzer** Starter | **`$250–$295/mo`** | **Included** (Web ASM & SecurityHeaders Gateway · 8 APIs) |
 | Cloud, AI & SaaS Outage Radar (`28` tier-1 providers) + 6-LLM Failover Router + Georgia Tech IODA | **StatusGator** Starter / Team *(Free tier has 3 monitors)* | **`$79–$149/mo`** | **Included** (Cloud & AI Outage Radar Gateway · 6 APIs) |
-| SEC EDGAR Form 4 Insiders, 13F Hedge Fund QoQ Diffs (`30+` funds) & GAAP XBRL Financials | **FMP** Ultimate *(13F)* / **SEC-API** *(Form 4 starts at `$29/mo`)* | **`$55–$139/mo`** | **Included** (SEC EDGAR Filings Gateway · 6 APIs) |
+| SEC EDGAR Form 4 C-Suite Open-Market Buys (`>=$250k`), D1-Cached 13F Hedge Fund QoQ Diffs (`30+` funds) & GAAP XBRL Financials | **FMP** Ultimate *(13F)* / **SEC-API** *(Form 4 starts at `$29/mo`)* | **`$55–$139/mo`** | **Included** (SEC EDGAR Filings Gateway · 8 APIs) |
 | Corporate KYB, GLEIF LEI Ownership Trees & Daily-Synced US Treasury OFAC SDN Sanctions | **ComplyAdvantage** / Commercial AML APIs | **`$500+/mo`** | **Included** (KYB & OFAC Sanctions Gateway · 6 APIs) |
 | US Federal Contracts, Defense Awards & Expiring NAICS Recompetes | **HigherGov** / **Deltek GovWin IQ** | **`$42–$500+/mo`** | **Included** (US GovCon Contracts Gateway · 6 APIs) |
-| **+8 Additional Edge Gateways Included:** CISA KEV/EPSS CVE & OSV SBOM, US Fed Net Liquidity, Domain/SPF/DMARC/BGP/RPKI, OpenSSF Scorecard, AI Citation Verifier, GeoRisk Weather/Earthquakes, US FDA Clinical Trials & FAERS, and the Core Intelligence/KRX/Guardrail Gateway (`46` APIs) | Multi-vendor API stack | *Separate plans* | **Included — All `13` Gateways · `118` APIs · `10,000` calls/mo** |
+| **+8 Additional Edge Gateways Included:** CISA KEV/EPSS CVE & OSV SBOM, US Fed Net Liquidity, Domain/SPF/DMARC/BGP/RPKI, OpenSSF Scorecard, AI Citation Verifier, GeoRisk Weather/Earthquakes, US FDA Clinical Trials & FAERS, and the Core Intelligence/KRX/Guardrail Gateway (`46` APIs) | Multi-vendor API stack | *Separate plans* | **Included — All `13` Gateways · `122` APIs · `10,000` calls/mo** |
 
 [**Get Instant `$19/mo` All-Access Pro Key (Polar.sh · Instant Key Delivery · 10,000 calls/mo) →**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K)
 
@@ -64,7 +64,7 @@ claude mcp add webin-studio -- uvx webin-mcp
 # Preview any config merge safely without writing files
 uvx webin-mcp --install claude --dry-run
 
-# Role-scoped suites (~65% less MCP prompt token bloat — 6 tools instead of 16)
+# Role-scoped suites (~60% less MCP prompt token bloat — 8 tools instead of 20)
 uvx webin-mcp --install cursor --suite devsecops
 uvx webin-mcp --install claude --suite fintech
 
@@ -111,26 +111,30 @@ Instead of forcing an AI agent through 4–6 sequential raw JSON tool calls (blo
 
 ---
 
-## All 16 MCP Tools (2 Multi-Gateway Composites + 13 Vertical Gateways + Local Status)
+## All 20 MCP Tools (2 Multi-Gateway Composites + 4 v1.1.0 Flagships + 13 Vertical Gateways + Local Status)
 
 | # | MCP Tool Name | Coverage | Flagship Capabilities |
 | :- | :--- | :--- | :--- |
 | **1** | **`webin_due_diligence_dossier`** | **4 Gateways Fused** (SEC + KYB + ASM + Domain) | **1-call company dossier:** SEC GAAP + KYB/LEI/OFAC + Web ASM + Domain/Email/BGP trust |
 | **2** | **`webin_pre_deploy_safety_check`** | **3 Gateways Fused** (Cloud/AI + CVE + OpenSSF) | **1-call `GO / WARN / BLOCK` gate:** 6-LLM outage failover + CISA KEV/OSV + OpenSSF Scorecard |
-| 3 | `webin_sec_edgar_intel` | `sec-edgar-api` (6 APIs) | Form 4 `insider_trades`, `13f_holdings` (30+ funds), `financials`, `company_resolve`, `recent_filings`, `screener` |
-| 4 | `webin_fda_biotech_catalysts` | `fda-clinical-api` (6 APIs) | `catalyst_calendar`, `drug_label` (boxed warnings), `clinical_trials`, `adverse_events`, `drug_approvals`, `drug_recalls` |
-| 5 | `webin_kyb_ofac_screen` | `kyb-sanctions-api` (6 APIs) | `screen_entity` (SHA-256 receipt), `sanctions_screen` (20k+ OFAC SDN), `wallet_sanctions`, `lei_lookup`, `ownership_tree` |
-| 6 | `webin_govcon_contracts` | `govcon-intel-api` (6 APIs) | `expiring_contracts` (NAICS recompetes), `contractor_profile`, `awards_search`, `agency_spending`, `federal_regulations` |
-| 7 | `webin_cve_kev_triage` | `cve-kev-intel-api` (6 APIs) | `cve_triage` (CISA KEV + FIRST EPSS), `package_audit` (OSV.dev), `cisa_kev_feed`, `epss_top`, `vendor_advisories` |
-| 8 | `webin_fed_macro_liquidity` | `macro-liquidity-api` (6 APIs) | `macro_dashboard`, `fed_liquidity` (SOMA−TGA−RRP), `policy_rates` (SOFR/EFFR), `treasury_debt`, `fx_rates`, `country_macro` |
-| 9 | `webin_domain_bgp_security` | `domain-bgp-intel-api` (6 APIs) | `domain_risk_triage`, `email_deliverability` (SPF/DMARC/BIMI), `domain_whois`, `ip_bgp_intel` (RPKI), `asn_profile`, `dns_security_audit` |
-| 10 | `webin_oss_supplychain_audit` | `oss-supplychain-api` (6 APIs) | `supply_chain_triage`, `package_health`, `dependency_tree`, `openssf_scorecard`, `license_compliance`, `download_velocity` |
-| 11 | `webin_ai_citation_verifier` | `sci-citation-api` (6 APIs) | `verify_citation` (hallucination/retraction check), `paper_search`, `author_profile`, `pubmed_clinical`, `arxiv_radar`, `topic_frontier` |
-| 12 | `webin_web_asm_techstack` | `web-asm-techstack-api` (6 APIs) | `site_dossier`, `tech_stack` (101+ fingerprints), `security_headers` (A+–F grade), `ct_subdomains`, `ai_crawler_policy` (`llms.txt`), `redirect_chain` |
-| 13 | `webin_georisk_supplychain` | `georisk-weather-api` (6 APIs) | `supply_chain_risk` (6-source), `weather_ops`, `air_quality`, `marine_sea_state`, `earthquakes`, `space_weather` |
-| 14 | `webin_cloud_status_radar` | `cloud-status-api` (6 APIs) | `ai_failover` (6-LLM router: OpenAI/Anthropic/GCP/AWS/Groq/Cohere), `vendor_status` (28 providers), `stack_health` (0–100 blast radius), `incidents_feed`, `internet_outages` (Georgia Tech IODA), `endpoint_probe` |
-| 15 | `webin_saas_ai_market_intel` | `x402-mcp-gateway` (46 APIs) | `ai_mcp_intel` (450+ LLM prices), `saas_pricing`, `guardrail_batch` (`<2ms`), `prediction_arb_live`, `kr_investor_flow`, `structured_web_extract` |
-| 16 | `webin_account_status` | Local (0 calls) | Inspects active key source, cached trial remaining quota, full 13-gateway catalog & upgrade links |
+| **3** | **`webin_sec_13f_qoq_diff`** | `sec-edgar-api` (`fintech` suite) | CUSIP-deduped 13F-HR QoQ portfolio diff (new/exited/increased/decreased, D1-cached, Berkshire/30+ funds/any CIK) |
+| **4** | **`webin_sec_form4_insider_buys`** | `sec-edgar-api` (`fintech` suite) | Zero-noise C-suite & Director open-market Form 4 buys (`Code P >= $250k`, D1-cached) |
+| **5** | **`webin_security_headers_compat`** | `web-asm-techstack-api` (`devsecops` suite) | SecurityHeaders.com (April 2026 sunset) drop-in grader (`A+`–`F`) + Nginx, CF Workers, Vercel & Next.js fixes |
+| **6** | **`webin_security_headers_batch`** | `web-asm-techstack-api` (`devsecops` suite) | CI/CD batch security headers gate for up to 20 URLs with configurable `minGrade` (`ciPassed`) |
+| 7 | `webin_sec_edgar_intel` | `sec-edgar-api` (8 APIs) | Form 4 `insider_trades`, `13f_holdings` (30+ funds), `13f_qoq_diff`, `form4_insider_buys_feed`, `financials`, `company_resolve`, `recent_filings`, `screener` |
+| 8 | `webin_fda_biotech_catalysts` | `fda-clinical-api` (6 APIs) | `catalyst_calendar`, `drug_label` (boxed warnings), `clinical_trials`, `adverse_events`, `drug_approvals`, `drug_recalls` |
+| 9 | `webin_kyb_ofac_screen` | `kyb-sanctions-api` (6 APIs) | `screen_entity` (SHA-256 receipt), `sanctions_screen` (20k+ OFAC SDN), `wallet_sanctions`, `lei_lookup`, `ownership_tree` |
+| 10 | `webin_govcon_contracts` | `govcon-intel-api` (6 APIs) | `expiring_contracts` (NAICS recompetes), `contractor_profile`, `awards_search`, `agency_spending`, `federal_regulations` |
+| 11 | `webin_cve_kev_triage` | `cve-kev-intel-api` (6 APIs) | `cve_triage` (CISA KEV + FIRST EPSS), `package_audit` (OSV.dev), `cisa_kev_feed`, `epss_top`, `vendor_advisories` |
+| 12 | `webin_fed_macro_liquidity` | `macro-liquidity-api` (6 APIs) | `macro_dashboard`, `fed_liquidity` (SOMA−TGA−RRP), `policy_rates` (SOFR/EFFR), `treasury_debt`, `fx_rates`, `country_macro` |
+| 13 | `webin_domain_bgp_security` | `domain-bgp-intel-api` (6 APIs) | `domain_risk_triage`, `email_deliverability` (SPF/DMARC/BIMI), `domain_whois`, `ip_bgp_intel` (RPKI), `asn_profile`, `dns_security_audit` |
+| 14 | `webin_oss_supplychain_audit` | `oss-supplychain-api` (6 APIs) | `supply_chain_triage`, `package_health`, `dependency_tree`, `openssf_scorecard`, `license_compliance`, `download_velocity` |
+| 15 | `webin_ai_citation_verifier` | `sci-citation-api` (6 APIs) | `verify_citation` (hallucination/retraction check), `paper_search`, `author_profile`, `pubmed_clinical`, `arxiv_radar`, `topic_frontier` |
+| 16 | `webin_web_asm_techstack` | `web-asm-techstack-api` (8 APIs) | `site_dossier`, `tech_stack` (101+ fingerprints), `security_headers`, `security_headers_compat`, `security_headers_batch`, `ct_subdomains`, `ai_crawler_policy` (`llms.txt`), `redirect_chain` |
+| 17 | `webin_georisk_supplychain` | `georisk-weather-api` (6 APIs) | `supply_chain_risk` (6-source), `weather_ops`, `air_quality`, `marine_sea_state`, `earthquakes`, `space_weather` |
+| 18 | `webin_cloud_status_radar` | `cloud-status-api` (6 APIs) | `ai_failover` (6-LLM router: OpenAI/Anthropic/GCP/AWS/Groq/Cohere), `vendor_status` (28 providers), `stack_health` (0–100 blast radius), `incidents_feed`, `internet_outages` (Georgia Tech IODA), `endpoint_probe` |
+| 19 | `webin_saas_ai_market_intel` | `x402-mcp-gateway` (46 APIs) | `ai_mcp_intel` (450+ LLM prices), `saas_pricing`, `guardrail_batch` (`<2ms`), `prediction_arb_live`, `kr_investor_flow`, `structured_web_extract` |
+| 20 | `webin_account_status` | Local (0 calls) | Inspects active key source, cached trial remaining quota, full 13-gateway catalog & upgrade links |
 
 ---
 
@@ -147,7 +151,7 @@ Instead of forcing an AI agent through 4–6 sequential raw JSON tool calls (blo
 }
 ```
 
-> Leave `WEBIN_API_KEY` unset to auto-provision a free 25-call trial key in `~/.webin-mcp/credentials.json` on your first call. When ready for production (`10,000 calls/mo` across all `13` gateways / `118` APIs), activate your instant [**Polar.sh `$19/mo` All-Access Pro Key**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) via `env.WEBIN_API_KEY`.
+> Leave `WEBIN_API_KEY` unset to auto-provision a free 25-call trial key in `~/.webin-mcp/credentials.json` on your first call. When ready for production (`10,000 calls/mo` across all `13` gateways / `122` APIs), activate your instant [**Polar.sh `$19/mo` All-Access Pro Key**](https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K) via `env.WEBIN_API_KEY`.
 
 ---
 
@@ -170,7 +174,7 @@ python -m unittest discover -s webin-mcp-bridge -v
 
 ## Billing Rails & Publisher
 
-- **Polar.sh `$19/mo` All-Access Pro Key (All 13 Gateways · 118 APIs · 10,000 calls/mo):** https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K
+- **Polar.sh `$19/mo` All-Access Pro Key (All 13 Gateways · 122 APIs · 10,000 calls/mo):** https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K
 - **RapidAPI Hub Storefronts:** https://rapidapi.com/organization/webinstudio-plugins
 - **API.market Storefront:** https://api.market/store/webinstudio
 - **MCPize Managed MCP Storefront:** https://mcpize.com/mcp/webin-intelligence-security-suite

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * webin-mcp CLI v1.3.1 — Unified All-Access MCP Stdio Bridge for Webin Studio
- * (13 Live Cloudflare Workers Edge Gateways · 118 Paid Commercial APIs · 16 MCP Tools)
+ * webin-mcp CLI v1.3.2 — Unified All-Access MCP Stdio Bridge for Webin Studio
+ * (13 Live Cloudflare Workers Edge Gateways · 122 Paid Commercial APIs · 20 MCP Tools)
  *
  * Usage:
  *   webin-mcp [--suite devsecops|fintech|all] # Run MCP stdio JSON-RPC 2.0 server
@@ -101,7 +101,7 @@ USAGE
             [--dry-run] [--global]        Preview or install Claude skill globally (~/.claude/skills)
             [--output-path <path>]        Override target skill/rule file path
   webin-mcp --demo [--preview] [--json]   Run 3 parallel live calls (SEC EDGAR, Web ASM, GeoRisk) in ~3s
-  webin-mcp --list-tools [--suite <name>] List flagship MCP tools (all ${getMcpToolsList().length}, devsecops 6, or fintech 6)
+  webin-mcp --list-tools [--suite <name>] List flagship MCP tools (all ${getMcpToolsList().length}, devsecops ${getMcpToolsList("devsecops").length}, or fintech ${getMcpToolsList("fintech").length})
   webin-mcp --status [--suite <name>]     Show active API key source, cached trial quota & upgrade links
   webin-mcp --provision-trial             Mint & cache a free 25-call cross-gateway trial key (no credit card)
   webin-mcp --version                     Print version (${BRIDGE_VERSION})

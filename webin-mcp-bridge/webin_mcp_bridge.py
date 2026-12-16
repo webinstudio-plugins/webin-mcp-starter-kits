@@ -2,7 +2,7 @@
 """Webin Studio Unified All-Access PLG MCP Bridge (Python 3.9+ Zero-Dependency).
 
 Aggregates flagship commercial endpoints across all 13 live Cloudflare Workers
-edge gateways (118 paid APIs) behind a single MCP stdio JSON-RPC 2.0 server.
+edge gateways (122 paid APIs) behind a single MCP stdio JSON-RPC 2.0 server.
 
 Ready for `uvx webin-mcp`, `pip install webin-mcp`, or direct `python webin_mcp_bridge.py`.
 
@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 BRIDGE_NAME = "webin-mcp"
-BRIDGE_VERSION = "1.3.1"
+BRIDGE_VERSION = "1.3.2"
 MCP_PROTOCOL_VERSION = "2025-03-26"
 USER_AGENT = (
     f"webin-mcp-python/{BRIDGE_VERSION} "
@@ -52,6 +52,8 @@ SUPPORTED_SUITES: Tuple[str, ...] = ("all", "devsecops", "fintech")
 SUITE_TOOLS: Dict[str, Tuple[str, ...]] = {
     "devsecops": (
         "webin_pre_deploy_safety_check",
+        "webin_security_headers_compat",
+        "webin_security_headers_batch",
         "webin_cve_kev_triage",
         "webin_oss_supplychain_audit",
         "webin_cloud_status_radar",
@@ -60,6 +62,8 @@ SUITE_TOOLS: Dict[str, Tuple[str, ...]] = {
     ),
     "fintech": (
         "webin_due_diligence_dossier",
+        "webin_sec_13f_qoq_diff",
+        "webin_sec_form4_insider_buys",
         "webin_sec_edgar_intel",
         "webin_kyb_ofac_screen",
         "webin_fed_macro_liquidity",
@@ -81,9 +85,9 @@ UPGRADE_LINKS: Dict[str, str] = {
 GATEWAYS: Dict[str, Dict[str, Any]] = {
     "sec": {
         "id": "sec-edgar-api",
-        "name": "SEC EDGAR Form 4, 13F & GAAP Financials",
+        "name": "SEC EDGAR Form 4, 13F QoQ Diff & GAAP Financials",
         "baseUrl": "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev",
-        "endpointsCount": 6,
+        "endpointsCount": 8,
     },
     "fda": {
         "id": "fda-clinical-api",
@@ -135,9 +139,9 @@ GATEWAYS: Dict[str, Dict[str, Any]] = {
     },
     "asm": {
         "id": "web-asm-techstack-api",
-        "name": "Website Tech Stack, HTTP Security Headers, CT Subdomains & AI Policy",
+        "name": "Website Tech Stack, SecurityHeaders Drop-In, CT Subdomains & AI Policy",
         "baseUrl": "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev",
-        "endpointsCount": 6,
+        "endpointsCount": 8,
     },
     "georisk": {
         "id": "georisk-weather-api",
@@ -195,6 +199,8 @@ def _resolve_sec(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     routes = {
         "insider_trades": "/v1/sec/insider-trades",
         "13f_holdings": "/v1/sec/13f-holdings",
+        "13f_qoq_diff": "/v1/sec/13f-qoq-diff",
+        "form4_insider_buys_feed": "/v1/sec/form4-insider-buys-feed",
         "financials": "/v1/sec/financials",
         "company_resolve": "/v1/sec/company-resolve",
         "recent_filings": "/v1/sec/recent-filings",
@@ -204,11 +210,15 @@ def _resolve_sec(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     body = _clean_dict(
         {
             "ticker": args.get("ticker"),
+            "cik": args.get("cik"),
             "manager": args.get("manager"),
             "query": args.get("query"),
             "period": args.get("period"),
             "metric": args.get("metric"),
             "forms": args.get("forms"),
+            "minUsd": args.get("minUsd"),
+            "days": args.get("days"),
+            "exclude10b51": args.get("exclude10b51"),
             "limit": args.get("limit"),
         }
     )
@@ -216,6 +226,10 @@ def _resolve_sec(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
         body["ticker"] = "TSLA"
     elif mode == "13f_holdings" and "manager" not in body:
         body["manager"] = "berkshire"
+    elif mode == "13f_qoq_diff" and "cik" not in body and "manager" not in body:
+        body["cik"] = "0001067983"
+    elif mode == "form4_insider_buys_feed" and "minUsd" not in body:
+        body["minUsd"] = 250000
     elif mode == "financials" and "ticker" not in body:
         body["ticker"] = "NVDA"
     elif mode == "company_resolve" and "query" not in body:
@@ -225,6 +239,34 @@ def _resolve_sec(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     elif mode == "screener" and "metric" not in body:
         body["metric"] = "Revenues"
     return path, body
+
+
+def _resolve_sec_13f_qoq_diff(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
+    body = _clean_dict(
+        {
+            "cik": args.get("cik"),
+            "manager": args.get("manager"),
+            "limit": args.get("limit"),
+        }
+    )
+    if "cik" not in body and "manager" not in body:
+        body["cik"] = "0001067983"
+    return "/v1/sec/13f-qoq-diff", body
+
+
+def _resolve_sec_form4_insider_buys(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
+    body = _clean_dict(
+        {
+            "minUsd": args.get("minUsd"),
+            "ticker": args.get("ticker"),
+            "days": args.get("days"),
+            "exclude10b51": args.get("exclude10b51"),
+            "limit": args.get("limit"),
+        }
+    )
+    if "minUsd" not in body:
+        body["minUsd"] = 250000
+    return "/v1/sec/form4-insider-buys-feed", body
 
 
 def _resolve_fda(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
@@ -503,25 +545,74 @@ def _resolve_sci(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
 
 def _resolve_asm(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     mode = args.get("mode") or (
-        "redirect_chain" if args.get("url") and not args.get("domain") else "site_dossier"
+        "security_headers_batch"
+        if args.get("urls")
+        else "redirect_chain"
+        if args.get("url") and not args.get("domain")
+        else "site_dossier"
     )
     routes = {
         "site_dossier": "/v1/asm/site-dossier",
         "tech_stack": "/v1/asm/tech-stack",
         "security_headers": "/v1/asm/security-headers",
+        "security_headers_compat": "/v1/security-headers-compat",
+        "security_headers_batch": "/v1/security-headers-batch",
         "ct_subdomains": "/v1/asm/ct-subdomains",
         "ai_crawler_policy": "/v1/asm/ai-crawler-policy",
         "redirect_chain": "/v1/asm/redirect-chain",
     }
     path = routes.get(mode, routes["site_dossier"])
-    body = _clean_dict({"domain": args.get("domain"), "url": args.get("url")})
+    body = _clean_dict(
+        {
+            "domain": args.get("domain"),
+            "url": args.get("url"),
+            "urls": args.get("urls"),
+            "minGrade": args.get("minGrade"),
+        }
+    )
     if mode == "redirect_chain":
         if "url" not in body:
             dom = body.get("domain")
             body["url"] = f"http://{dom}" if dom else "http://stripe.com"
+    elif mode == "security_headers_compat":
+        if "url" not in body:
+            dom = body.get("domain")
+            body["url"] = f"https://{dom}" if dom else "https://stripe.com"
+        body.pop("domain", None)
+    elif mode == "security_headers_batch":
+        return _resolve_security_headers_batch(args)
     else:
         body.setdefault("domain", "stripe.com")
     return path, body
+
+
+def _resolve_security_headers_compat(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
+    raw_url = str(args.get("url") or "").strip()
+    raw_domain = str(args.get("domain") or "").strip()
+    if raw_url:
+        target = raw_url if raw_url.startswith(("http://", "https://")) else f"https://{raw_url}"
+    elif raw_domain:
+        target = raw_domain if raw_domain.startswith(("http://", "https://")) else f"https://{raw_domain}"
+    else:
+        target = "https://stripe.com"
+    return "/v1/security-headers-compat", {"url": target}
+
+
+def _resolve_security_headers_batch(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
+    raw_urls = args.get("urls")
+    if isinstance(raw_urls, list):
+        urls = [str(u).strip() for u in raw_urls if str(u).strip()][:20]
+    elif isinstance(raw_urls, str):
+        urls = [u.strip() for u in raw_urls.split(",") if u.strip()][:20]
+    else:
+        urls = []
+    if not urls:
+        urls = ["https://stripe.com", "https://github.com"]
+    body: Dict[str, Any] = {"urls": urls}
+    min_grade = str(args.get("minGrade") or "").strip().upper()
+    if min_grade:
+        body["minGrade"] = min_grade
+    return "/v1/security-headers-batch", body
 
 
 def _resolve_georisk(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
@@ -765,6 +856,95 @@ TOOL_SPECS: List[Dict[str, Any]] = [
         },
     },
     {
+        "name": "webin_sec_13f_qoq_diff",
+        "gatewayKey": "sec",
+        "title": "SEC 13F-HR CUSIP-Deduped QoQ Institutional Portfolio Diff (D1-Cached)",
+        "description": (
+            "Compute CUSIP-deduplicated Form 13F-HR quarter-over-quarter institutional portfolio diffs "
+            "(newPositions, exitedPositions, increasedPositions, decreasedPositions, sharesDelta, pctChange, "
+            "valueDeltaUsd) for Berkshire Hathaway (0001067983), 30+ legendary managers, or any 10-digit SEC CIK."
+        ),
+        "annotations": {**READ_ONLY_ANNOTATIONS, "title": "SEC 13F-HR QoQ Portfolio Diff (D1-Cached)"},
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "cik": {"type": "string", "description": "10-digit SEC CIK (e.g. 0001067983) or manager slug."},
+                "manager": {"type": "string", "description": "Alias for cik (e.g. berkshire, bridgewater, scion)."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 200},
+            },
+        },
+        "resolver": _resolve_sec_13f_qoq_diff,
+    },
+    {
+        "name": "webin_sec_form4_insider_buys",
+        "gatewayKey": "sec",
+        "title": "SEC Form 4 High-Signal C-Suite Open-Market Buys Feed (Code P >= $250k)",
+        "description": (
+            "Fetch zero-noise C-suite & Director SEC Form 4 open-market stock purchases strictly filtered to "
+            "transactionCode=P >= $250,000 USD (eliminating RSU grants, option exercises & 10b5-1 noise), "
+            "backed by daily-refreshed D1 storage and live SEC EDGAR Form 4 XML parsing."
+        ),
+        "annotations": {**READ_ONLY_ANNOTATIONS, "title": "SEC Form 4 C-Suite Open-Market Buys (>= $250k)"},
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "minUsd": {"type": "number", "minimum": 10000, "description": "Min purchase USD (default 250000)."},
+                "ticker": {"type": "string", "description": "Optional US stock ticker filter."},
+                "days": {"type": "integer", "minimum": 1, "maximum": 730},
+                "exclude10b51": {"type": "boolean"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+            },
+        },
+        "resolver": _resolve_sec_form4_insider_buys,
+    },
+    {
+        "name": "webin_security_headers_compat",
+        "gatewayKey": "asm",
+        "title": "SecurityHeaders.com Drop-In Replacement Grader & Framework Fixes (A+ to F)",
+        "description": (
+            "Drop-in REST replacement for SecurityHeaders.com (sunsetting April 2026). Grades all 6 canonical "
+            "headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy) "
+            "plus Server/X-Powered-By/COOP leak checks with copy-paste Nginx, Cloudflare Workers, Vercel & Next.js fixes."
+        ),
+        "annotations": {**READ_ONLY_ANNOTATIONS, "title": "SecurityHeaders.com Drop-In Grader & Fixes"},
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Public HTTPS URL to grade (e.g. https://stripe.com)."},
+                "domain": {"type": "string", "description": "Optional bare domain alias (e.g. stripe.com)."},
+            },
+        },
+        "resolver": _resolve_security_headers_compat,
+    },
+    {
+        "name": "webin_security_headers_batch",
+        "gatewayKey": "asm",
+        "title": "CI/CD Batch Security Headers Gate (Up to 20 URLs · minGrade Pass/Fail)",
+        "description": (
+            "Audit up to 20 public URLs in parallel against all 6 canonical SecurityHeaders.com headers + "
+            "info-leak checks in one call, returning per-URL A+..F grades and a deterministic ciPassed CI/CD gate."
+        ),
+        "annotations": {**READ_ONLY_ANNOTATIONS, "title": "CI/CD 20-URL Batch Security Headers Gate"},
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "urls": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "description": "1-20 public URLs to audit in parallel.",
+                },
+                "minGrade": {
+                    "type": "string",
+                    "enum": ["A+", "A", "B", "C", "D", "E", "F"],
+                    "description": "Min grade for ciPassed=true (default B).",
+                },
+            },
+        },
+        "resolver": _resolve_security_headers_batch,
+    },
+    {
         "name": "webin_sec_edgar_intel",
         "gatewayKey": "sec",
         "title": "SEC EDGAR Form 4 Insiders, 13F Hedge Funds & GAAP Financials",
@@ -782,6 +962,8 @@ TOOL_SPECS: List[Dict[str, Any]] = [
                     "enum": [
                         "insider_trades",
                         "13f_holdings",
+                        "13f_qoq_diff",
+                        "form4_insider_buys_feed",
                         "financials",
                         "company_resolve",
                         "recent_filings",
@@ -789,11 +971,15 @@ TOOL_SPECS: List[Dict[str, Any]] = [
                     ],
                 },
                 "ticker": {"type": "string", "description": "US stock ticker or CIK (e.g. TSLA, NVDA, AAPL)."},
+                "cik": {"type": "string", "description": "10-digit SEC CIK (e.g. 0001067983)."},
                 "manager": {"type": "string", "description": "13F manager slug (e.g. berkshire, bridgewater) or 10-digit CIK."},
                 "query": {"type": "string"},
                 "period": {"type": "string"},
                 "metric": {"type": "string"},
                 "forms": {"type": "string"},
+                "minUsd": {"type": "number"},
+                "days": {"type": "integer"},
+                "exclude10b51": {"type": "boolean"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 50},
             },
         },
@@ -1068,10 +1254,10 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     {
         "name": "webin_web_asm_techstack",
         "gatewayKey": "asm",
-        "title": "Website Tech Stack (75+ BuiltWith Alt), HTTP Security Headers & ASM",
+        "title": "Website Tech Stack (101+ BuiltWith Alt), HTTP Security Headers & ASM",
         "description": (
             "Run full external Attack Surface Management (ASM) dossiers or targeted scans: "
-            "fingerprint 75+ website technologies/frameworks/CDNs/SaaS signals, grade HTTP "
+            "fingerprint 101+ website technologies/frameworks/CDNs/SaaS signals, grade HTTP "
             "security headers, discover TLS CT subdomains, audit AI crawler policies, and trace redirects."
         ),
         "annotations": {**READ_ONLY_ANNOTATIONS, "title": "Website Tech Stack & Security ASM Scanner"},
@@ -1084,6 +1270,8 @@ TOOL_SPECS: List[Dict[str, Any]] = [
                         "site_dossier",
                         "tech_stack",
                         "security_headers",
+                        "security_headers_compat",
+                        "security_headers_batch",
                         "ct_subdomains",
                         "ai_crawler_policy",
                         "redirect_chain",
@@ -1091,6 +1279,8 @@ TOOL_SPECS: List[Dict[str, Any]] = [
                 },
                 "domain": {"type": "string"},
                 "url": {"type": "string"},
+                "urls": {"type": "array", "items": {"type": "string"}},
+                "minGrade": {"type": "string"},
             },
         },
         "resolver": _resolve_asm,
@@ -1218,7 +1408,7 @@ TOOL_SPECS: List[Dict[str, Any]] = [
         "description": (
             "Inspect your active Webin Studio API key source (WEBIN_API_KEY env vs cached "
             "~/.webin-mcp/credentials.json trial key), remaining free trial calls, full 13-gateway / "
-            "118-API catalog, and Polar.sh $19/mo All-Access Pro upgrade links. Consumes 0 API calls."
+            "122-API catalog, and Polar.sh $19/mo All-Access Pro upgrade links. Consumes 0 API calls."
         ),
         "annotations": {
             **READ_ONLY_ANNOTATIONS,
@@ -4324,7 +4514,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             "            [--dry-run] [--global]        Preview or install Claude skill globally (~/.claude/skills)\n"
             "            [--output-path <path>]        Override target skill/rule file path\n"
             "  webin-mcp --demo [--preview] [--json]   Run 3 parallel live calls (SEC, Web ASM, GeoRisk) in ~3s\n"
-            f"  webin-mcp --list-tools [--suite <name>] List flagship MCP tools (all {len(TOOL_SPECS)}, devsecops 6, or fintech 6)\n"
+            f"  webin-mcp --list-tools [--suite <name>] List flagship MCP tools (all {len(TOOL_SPECS)}, devsecops {len(SUITE_TOOLS['devsecops'])}, or fintech {len(SUITE_TOOLS['fintech'])})\n"
             "  webin-mcp --status [--suite <name>]     Inspect active key, cached trial quota & upgrade links\n"
             "  webin-mcp --provision-trial             Mint & cache a free 25-call cross-gateway trial key\n\n"
             f"Polar.sh $19/mo All-Access Pro Key ({TOTAL_GATEWAYS} gateways · {TOTAL_PAID_APIS} APIs · 10,000 calls/mo):\n"
