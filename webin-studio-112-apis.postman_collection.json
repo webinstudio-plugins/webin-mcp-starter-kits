@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "a7f3c920-6b4e-4d1c-9e5a-112000webin01",
-    "name": "Webin Studio — 118 Paid Edge APIs Across 13 Gateways (Auto Free Trial Key)",
-    "description": "**1-Click Postman Collection covering all 12 live Webin Studio Cloudflare Workers edge gateways (`118` paid commercial APIs).**\n\n### Zero-Signup Auto-Trial Pre-Request Engine\n- Leave `WEBIN_API_KEY` empty and click **Send** on any request.\n- The collection-level **Pre-request Script** automatically calls `POST https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key` to mint and cache a real **25-call cross-gateway free trial key (`WEBIN_TRIAL_...`)** in `WEBIN_API_KEY`.\n- Works across **all 13 gateways (118 APIs)** automatically via `X-Webin-Api-Key: {{WEBIN_API_KEY}}`.\n\n### Upgrade to Production (10,000 Calls/mo Across All 13 Gateways)\n- **Polar.sh $19/mo All-Access Pro Key (Instant Automated Delivery):** https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K\n- **RapidAPI Hub (16 Credit-Card Storefronts):** https://rapidapi.com/organization/webinstudio-plugins\n- **MCPize Managed Storefronts:** https://mcpize.com/mcp/webin-intelligence-security-suite\n- **Base Mainnet USDC x402 (`eip155:8453`):** https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/.well-known/x402.json\n- **Product Catalog & 14 Live Playgrounds:** https://webinstudio-plugins.github.io/webin-studio-products/\n- **Publisher:** Webin Studio (`145-65-00656`) · `support@webinstudio.co.kr`",
+    "name": "Webin Studio — 122 Paid Edge APIs Across 13 Gateways (Auto Free Trial Key)",
+    "description": "Production-ready collection for Webin Studio's 122 Cloudflare Edge APIs across 13 standalone gateways (SEC EDGAR 13F QoQ Diff & Form 4 C-Suite Buys, SecurityHeaders.com April 2026 Drop-In & 20-URL CI Batch Gate, CISA KEV/EPSS CVE Triage, Cloud & AI Outage Radar, FDA Catalysts, OFAC KYB, GovCon, Macro Liquidity, Domain/BGP, OSS Supply Chain). Run '00 — Mint Instant Free 25-Call Trial Key' (no credit card) to auto-save {{WEBIN_API_KEY}} and test every endpoint live!",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -276,6 +276,101 @@
       "name": "01 — SEC EDGAR Form 4, 13F & GAAP Financials",
       "description": "Real-time SEC EDGAR XML Form 4 insider trades, 13F hedge fund holdings + QoQ diffs (30+ built-in managers), and multi-year GAAP XBRL financials.",
       "item": [
+        {
+          "name": "FREE Public Atom XML Feed — Form 4 C-Suite Buys (No Auth)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev/v1/sec/form4-insider-buys.xml",
+              "protocol": "https",
+              "host": [
+                "webinstudio-sec-edgar-api",
+                "thenthenthen",
+                "workers",
+                "dev"
+              ],
+              "path": [
+                "v1",
+                "sec",
+                "form4-insider-buys.xml"
+              ],
+              "query": []
+            },
+            "description": "Zero-signup, zero-key Atom 1.0 XML feed of fresh US-wide Form 4 Code P open-market buys ($250k+)."
+          },
+          "response": []
+        },
+        {
+          "name": "Form 4 C-Suite Open-Market Buys Feed (Code P >= $250k, Zero RSU Noise)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev/v1/sec/form4-insider-buys-feed?minUsd=250000",
+              "protocol": "https",
+              "host": [
+                "webinstudio-sec-edgar-api",
+                "thenthenthen",
+                "workers",
+                "dev"
+              ],
+              "path": [
+                "v1",
+                "sec",
+                "form4-insider-buys-feed"
+              ],
+              "query": [
+                {
+                  "key": "minUsd",
+                  "value": "250000"
+                }
+              ]
+            },
+            "description": "Strictly filtered US-wide SEC Form 4 Code P open-market purchases by Officers & Directors (>= $250k). RSU grants, option exercises, and sales removed."
+          },
+          "response": []
+        },
+        {
+          "name": "13F-HR Quarter-over-Quarter Diff (CUSIP-Deduped, D1 Cached)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev/v1/sec/13f-qoq-diff?cik=0001067983",
+              "protocol": "https",
+              "host": [
+                "webinstudio-sec-edgar-api",
+                "thenthenthen",
+                "workers",
+                "dev"
+              ],
+              "path": [
+                "v1",
+                "sec",
+                "13f-qoq-diff"
+              ],
+              "query": [
+                {
+                  "key": "cik",
+                  "value": "0001067983"
+                }
+              ]
+            },
+            "description": "Instant CUSIP-deduped NEW_BUY / ADDED / TRIMMED / SOLD_OUT 13F diff for Berkshire Hathaway (or any 10-digit CIK / 30 manager slugs). $19/mo Pro vs FMP $139/mo."
+          },
+          "response": []
+        },
         {
           "name": "Form 4 Insider Trades (TSLA)",
           "request": {
@@ -1024,6 +1119,105 @@
       "name": "10 — Website Tech Stack (BuiltWith Alt), Security Headers & ASM",
       "description": "Fingerprint 75+ website technologies/frameworks/SaaS signals, grade HTTP security headers, discover TLS CT subdomains, and audit robots.txt/llms.txt AI crawler policies.",
       "item": [
+        {
+          "name": "FREE Live README SVG Badge — Security Headers Grade (No Auth)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev/badge/security-headers.svg?url=https://github.com",
+              "protocol": "https",
+              "host": [
+                "webinstudio-web-asm-techstack-api",
+                "thenthenthen",
+                "workers",
+                "dev"
+              ],
+              "path": [
+                "badge",
+                "security-headers.svg"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "https://github.com"
+                }
+              ]
+            },
+            "description": "Flat-square Shields-compatible live SVG badge (A+ to F) for GitHub READMEs."
+          },
+          "response": []
+        },
+        {
+          "name": "SecurityHeaders 20-URL CI/CD Batch Gate (minGrade)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"urls\": [\n    \"https://stripe.com\",\n    \"https://github.com\",\n    \"https://vercel.com\"\n  ],\n  \"minGrade\": \"B\"\n}"
+            },
+            "url": {
+              "raw": "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev/v1/security-headers-batch",
+              "protocol": "https",
+              "host": [
+                "webinstudio-web-asm-techstack-api",
+                "thenthenthen",
+                "workers",
+                "dev"
+              ],
+              "path": [
+                "v1",
+                "security-headers-batch"
+              ]
+            },
+            "description": "Evaluate up to 20 HTTPS URLs in one request with boolean ciPassed for GitHub Actions."
+          },
+          "response": []
+        },
+        {
+          "name": "SecurityHeaders.com Drop-In JSON Grader (April 2026 Sunset Alt)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Webin-Api-Key",
+                "value": "{{WEBIN_API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev/v1/security-headers-compat?url=https://openai.com",
+              "protocol": "https",
+              "host": [
+                "webinstudio-web-asm-techstack-api",
+                "thenthenthen",
+                "workers",
+                "dev"
+              ],
+              "path": [
+                "v1",
+                "security-headers-compat"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "https://openai.com"
+                }
+              ]
+            },
+            "description": "Drop-in JSON replacement for api.securityheaders.com (shutting down April 2026). Grades all 6 canonical headers, flags server/framework leaks, and generates copy-paste Nginx/Cloudflare/Vercel/Next.js patches."
+          },
+          "response": []
+        },
         {
           "name": "Unified Website ASM Site Dossier (stripe.com)",
           "request": {
