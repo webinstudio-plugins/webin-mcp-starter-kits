@@ -3,7 +3,7 @@
  *
  * Inspects HTTP 402 / 429 responses and trial_remaining <= 5 signals to attach
  * crisp, developer-friendly upgrade guidance pointing directly to:
- *   - Polar.sh $19/mo All-Access Pro Key (13 gateways, 118 APIs, 10,000 calls/mo)
+ *   - Polar.sh $19/mo All-Access Pro Key (13 gateways, 122+ APIs via https://api.webinstudio.co.kr, 10,000 calls/mo)
  *   - RapidAPI Hub (16 credit-card storefronts)
  *   - MCPize managed storefronts
  *   - Base Mainnet USDC x402 pay-per-call (eip155:8453)

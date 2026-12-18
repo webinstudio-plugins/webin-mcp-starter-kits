@@ -1,7 +1,20 @@
-# `webin-mcp` v1.3.2 — Unified All-Access AI-Agent MCP Bridge (13 Gateways · 122 Paid APIs · 20 MCP Tools)
+# `webin-mcp` v1.4.0 — Unified All-Access AI-Agent MCP Bridge (`api.webinstudio.co.kr` · 13 Gateways · 122+ APIs · 20 MCP Tools)
 
-> **1 command. Zero signup. Zero dependencies. One `$19/mo` All-Access key across 13 Cloudflare Workers edge gateways.**
-> Connect **Claude Desktop, Claude Code, Cursor, Windsurf, Cline, Codex, or VS Code Copilot** to **13 live Webin Studio edge gateways (`122` commercial APIs)** with **2 single-call composite AI-agent workflows** (`webin_due_diligence_dossier`, `webin_pre_deploy_safety_check`), **4 flagship v1.1.0 tools** (`webin_sec_13f_qoq_diff`, `webin_sec_form4_insider_buys`, `webin_security_headers_compat`, `webin_security_headers_batch`), **1-command IDE + Agent Skill auto-installers**, and an automatic **25-call cross-gateway free trial key** (`WEBIN_TRIAL_...`).
+> **1 command. Zero signup. Zero dependencies. One custom domain (`https://api.webinstudio.co.kr`) & one `$19/mo` All-Access key across 13 Cloudflare Workers edge gateways.**
+> Connect **Claude Desktop, Claude Code, Cursor, Windsurf, Cline, Codex, or VS Code Copilot** to **Webin Studio's unified custom edge router (`https://api.webinstudio.co.kr` · `13` gateways · `122+` commercial APIs)** with **2 single-call composite AI-agent workflows** (`webin_due_diligence_dossier`, `webin_pre_deploy_safety_check`), **flagship tools** (`webin_security_headers_compat`, `webin_security_headers_batch`, `webin_sec_form4_insider_buys`, `webin_sec_13f_qoq_diff`, `webin_cve_kev_triage` w/ `repo_sbom_audit`, `webin_cloud_status_radar` 6-LLM failover, `webin_oss_supplychain_audit` OpenSSF Scorecard), **1-command IDE + Agent Skill auto-installers**, and an automatic **25-call cross-gateway free trial key** (`WEBIN_TRIAL_...`).
+
+### Unified Custom Edge Domain (`https://api.webinstudio.co.kr`)
+
+Every tool in `webin-mcp` v1.4.0 routes directly through **`https://api.webinstudio.co.kr`** (Cloudflare Service Bindings, zero extra network hops) and sends both `X-API-Key` and `X-Webin-Api-Key`:
+
+```bash
+# Instant 25-call free trial key (no signup, no credit card):
+curl -s -X POST https://api.webinstudio.co.kr/v1/trial-key
+
+# Test immediately via the unified custom domain:
+curl -s "https://api.webinstudio.co.kr/v1/security-headers-compat?url=https://stripe.com" \
+  -H "X-API-Key: <YOUR_TRIAL_OR_PRO_KEY>"
+```
 
 ---
 
@@ -125,7 +138,7 @@ Instead of forcing an AI agent through 4–6 sequential raw JSON tool calls (blo
 | 8 | `webin_fda_biotech_catalysts` | `fda-clinical-api` (6 APIs) | `catalyst_calendar`, `drug_label` (boxed warnings), `clinical_trials`, `adverse_events`, `drug_approvals`, `drug_recalls` |
 | 9 | `webin_kyb_ofac_screen` | `kyb-sanctions-api` (6 APIs) | `screen_entity` (SHA-256 receipt), `sanctions_screen` (20k+ OFAC SDN), `wallet_sanctions`, `lei_lookup`, `ownership_tree` |
 | 10 | `webin_govcon_contracts` | `govcon-intel-api` (6 APIs) | `expiring_contracts` (NAICS recompetes), `contractor_profile`, `awards_search`, `agency_spending`, `federal_regulations` |
-| 11 | `webin_cve_kev_triage` | `cve-kev-intel-api` (6 APIs) | `cve_triage` (CISA KEV + FIRST EPSS), `package_audit` (OSV.dev), `cisa_kev_feed`, `epss_top`, `vendor_advisories` |
+| 11 | `webin_cve_kev_triage` | `cve-kev-intel-api` (6 APIs) | `cve_triage` (CISA KEV + FIRST EPSS), `package_audit` (OSV.dev), `sbom_batch` / `repo_sbom_audit`, `cisa_kev_feed`, `epss_top`, `vendor_advisories` |
 | 12 | `webin_fed_macro_liquidity` | `macro-liquidity-api` (6 APIs) | `macro_dashboard`, `fed_liquidity` (SOMA−TGA−RRP), `policy_rates` (SOFR/EFFR), `treasury_debt`, `fx_rates`, `country_macro` |
 | 13 | `webin_domain_bgp_security` | `domain-bgp-intel-api` (6 APIs) | `domain_risk_triage`, `email_deliverability` (SPF/DMARC/BIMI), `domain_whois`, `ip_bgp_intel` (RPKI), `asn_profile`, `dns_security_audit` |
 | 14 | `webin_oss_supplychain_audit` | `oss-supplychain-api` (6 APIs) | `supply_chain_triage`, `package_health`, `dependency_tree`, `openssf_scorecard`, `license_compliance`, `download_velocity` |
@@ -174,11 +187,12 @@ python -m unittest discover -s webin-mcp-bridge -v
 
 ## Billing Rails & Publisher
 
-- **Polar.sh `$19/mo` All-Access Pro Key (All 13 Gateways · 122 APIs · 10,000 calls/mo):** https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K
+- **Unified Edge API Base URL (`122+` APIs):** https://api.webinstudio.co.kr
+- **Polar.sh `$19/mo` All-Access Pro Key (All 13 Gateways · 122+ APIs · 10,000 calls/mo):** https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K
 - **RapidAPI Hub Storefronts:** https://rapidapi.com/organization/webinstudio-plugins
 - **API.market Storefront:** https://api.market/store/webinstudio
 - **MCPize Managed MCP Storefront:** https://mcpize.com/mcp/webin-intelligence-security-suite
-- **Base Mainnet USDC x402 (`eip155:8453`):** https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/.well-known/x402.json
+- **Base Mainnet USDC x402 (`eip155:8453`):** https://api.webinstudio.co.kr/.well-known/x402.json
 - **Publisher:** Webin Studio (`웹인스튜디오`, Business Reg. `145-65-00656`) · `support@webinstudio.co.kr`
 
 <!-- mcp-name: io.github.webinstudio-plugins/webin-all-access-mcp -->

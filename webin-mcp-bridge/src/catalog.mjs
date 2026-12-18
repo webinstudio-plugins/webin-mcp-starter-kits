@@ -4,14 +4,13 @@
  */
 
 export const BRIDGE_NAME = "webin-mcp";
-export const BRIDGE_VERSION = "1.3.2";
+export const BRIDGE_VERSION = "1.4.0";
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const USER_AGENT = `webin-mcp/${BRIDGE_VERSION} (+https://github.com/webinstudio-plugins/webin-mcp-starter-kits)`;
 
-export const TRIAL_PROVISION_URL =
-  "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key";
-export const KEY_VALIDATE_URL =
-  "https://webinstudio-cloud-status-api.thenthenthen.workers.dev/v1/status/ai-failover";
+export const API_BASE_URL = "https://api.webinstudio.co.kr";
+export const TRIAL_PROVISION_URL = `${API_BASE_URL}/v1/trial-key`;
+export const KEY_VALIDATE_URL = `${API_BASE_URL}/v1/status/ai-failover`;
 
 export const SUPPORTED_SUITES = ["all", "devsecops", "fintech"];
 export const SUITE_TOOLS = {
@@ -38,12 +37,12 @@ export const SUITE_TOOLS = {
 };
 
 export const UPGRADE_LINKS = {
+  apiBaseUrl: API_BASE_URL,
   polarAllAccess19:
     "https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K",
   rapidApiHub: "https://rapidapi.com/organization/webinstudio-plugins",
   mcpize: "https://mcpize.com/mcp/webin-intelligence-security-suite",
-  x402Manifest:
-    "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/.well-known/x402.json",
+  x402Manifest: `${API_BASE_URL}/.well-known/x402.json`,
   x402Network: "eip155:8453 (Base Mainnet USDC)",
   portal: "https://webinstudio-plugins.github.io/webin-studio-products/",
   support: "support@webinstudio.co.kr",
@@ -53,79 +52,79 @@ export const GATEWAYS = {
   sec: {
     id: "sec-edgar-api",
     name: "SEC EDGAR Form 4, 13F QoQ Diff & GAAP Financials",
-    baseUrl: "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 8,
   },
   fda: {
     id: "fda-clinical-api",
     name: "US FDA Drug Approvals, Safety & ClinicalTrials.gov v2",
-    baseUrl: "https://webinstudio-fda-clinical-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   kyb: {
     id: "kyb-sanctions-api",
     name: "Global Corporate KYB, GLEIF LEI & OFAC SDN Sanctions",
-    baseUrl: "https://webinstudio-kyb-sanctions-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   govcon: {
     id: "govcon-intel-api",
     name: "US Federal Contracts, Defense Awards & GovCon Recompete",
-    baseUrl: "https://webinstudio-govcon-intel-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   cve: {
     id: "cve-kev-intel-api",
     name: "Real-Time CVE Triage, CISA KEV, FIRST EPSS & OSV SBOM",
-    baseUrl: "https://webinstudio-cve-kev-intel-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   macro: {
     id: "macro-liquidity-api",
     name: "US Fed Liquidity (TGA/ON RRP/SOFR), Treasury Debt & ECB FX",
-    baseUrl: "https://webinstudio-macro-liquidity-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   domain: {
     id: "domain-bgp-intel-api",
     name: "Domain Security, Email Auth (SPF/DMARC/BIMI), RDAP & BGP/RPKI",
-    baseUrl: "https://webinstudio-domain-bgp-intel-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   oss: {
     id: "oss-supplychain-api",
     name: "Open-Source Supply Chain, OpenSSF Scorecard & Google deps.dev",
-    baseUrl: "https://webinstudio-oss-supplychain-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   sci: {
     id: "sci-citation-api",
     name: "AI Citation Hallucination Verifier, OpenAlex, PubMed & arXiv",
-    baseUrl: "https://webinstudio-sci-citation-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   asm: {
     id: "web-asm-techstack-api",
     name: "Website Tech Stack, SecurityHeaders Drop-In, CT Subdomains & AI Policy",
-    baseUrl: "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 8,
   },
   georisk: {
     id: "georisk-weather-api",
     name: "Global Supply-Chain Weather, USGS/NASA Hazards, Marine, AQI & Space",
-    baseUrl: "https://webinstudio-georisk-weather-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   status: {
     id: "cloud-status-api",
     name: "Cloud, AI & SaaS Outage Radar, LLM Failover & Global IODA Disruptions",
-    baseUrl: "https://webinstudio-cloud-status-api.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 6,
   },
   x402: {
     id: "x402-mcp-gateway",
     name: "SaaS Pricing, 450+ AI Model Intel, <2ms Guardrails, Arb & Korea KRX",
-    baseUrl: "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev",
+    baseUrl: API_BASE_URL,
     endpointsCount: 46,
   },
 };
@@ -775,12 +774,12 @@ export const TOOL_SPECS = [
   {
     name: "webin_cve_kev_triage",
     gatewayKey: "cve",
-    title: "Real-Time CVE Triage, CISA KEV Active Exploits, FIRST EPSS & OSV SBOM",
+    title: "Real-Time CVE Triage, CISA KEV Active Exploits, FIRST EPSS & Repo SBOM Audit",
     description:
-      "Triage any CVE with live CISA KEV active-exploitation flags, FIRST EPSS exploit probability, CVSS severity, and remediation priority tiers (P0_ACTIVE_KEV to P3), or audit npm/PyPI/Go/Cargo/Maven packages against Google OSV.dev for known CVEs and fixed versions.",
+      "Triage any CVE with live CISA KEV active-exploitation flags, FIRST EPSS exploit probability, CVSS severity, and remediation priority tiers (P0_ACTIVE_KEV to P3), audit single npm/PyPI/Go/Cargo/Maven packages, or run batch repo SBOM vulnerability audits (sbom_batch / repo_sbom_audit) against Google OSV.dev.",
     annotations: {
       ...READ_ONLY_ANNOTATIONS,
-      title: "CVE / CISA KEV / FIRST EPSS & OSV Triage",
+      title: "CVE / CISA KEV / FIRST EPSS & Repo SBOM Audit",
     },
     inputSchema: {
       type: "object",
@@ -790,12 +789,14 @@ export const TOOL_SPECS = [
           enum: [
             "cve_triage",
             "package_audit",
+            "sbom_batch",
+            "repo_sbom_audit",
             "cisa_kev_feed",
             "epss_top",
             "vendor_advisories",
           ],
           description:
-            "Operation mode. Auto-selects 'package_audit' if ecosystem/name are provided without cve; defaults to 'cve_triage'.",
+            "Operation mode. Auto-selects 'sbom_batch' if packages is provided, 'package_audit' if ecosystem/name are provided without cve; defaults to 'cve_triage'.",
         },
         cve: {
           type: "string",
@@ -813,6 +814,12 @@ export const TOOL_SPECS = [
           type: "string",
           description: "Optional exact package version (e.g. 4.17.20).",
         },
+        packages: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Optional list of package specs for sbom_batch / repo_sbom_audit (e.g. ['npm:lodash@4.17.20', 'PyPI:urllib3@1.26.4']).",
+        },
         vendor: {
           type: "string",
           description: "Vendor name for vendor_advisories (e.g. Microsoft, Cisco).",
@@ -828,14 +835,18 @@ export const TOOL_SPECS = [
     resolveRoute(args = {}) {
       const mode =
         args.mode ||
-        (args.name && !args.cve
-          ? "package_audit"
-          : args.vendor && !args.cve
-            ? "vendor_advisories"
-            : "cve_triage");
+        (args.packages && !args.cve && !args.name
+          ? "sbom_batch"
+          : args.name && !args.cve
+            ? "package_audit"
+            : args.vendor && !args.cve
+              ? "vendor_advisories"
+              : "cve_triage");
       const map = {
         cve_triage: "/v1/vuln/cve-triage",
         package_audit: "/v1/vuln/package-audit",
+        sbom_batch: "/v1/vuln/sbom-batch",
+        repo_sbom_audit: "/v1/vuln/sbom-batch",
         cisa_kev_feed: "/v1/vuln/cisa-kev-feed",
         epss_top: "/v1/vuln/epss-top",
         vendor_advisories: "/v1/vuln/vendor-advisories",
@@ -846,6 +857,7 @@ export const TOOL_SPECS = [
         ecosystem: args.ecosystem,
         name: args.name,
         version: args.version,
+        packages: args.packages,
         vendor: args.vendor,
         limit: args.limit,
       });
@@ -853,6 +865,9 @@ export const TOOL_SPECS = [
       if (mode === "package_audit") {
         if (!body.ecosystem) body.ecosystem = "npm";
         if (!body.name) body.name = "lodash";
+      }
+      if ((mode === "sbom_batch" || mode === "repo_sbom_audit") && !body.packages) {
+        body.packages = ["npm:lodash@4.17.20", "PyPI:urllib3@1.26.4"];
       }
       return { path, body };
     },
@@ -1358,7 +1373,7 @@ export const TOOL_SPECS = [
     gatewayKey: "status",
     title: "Cloud, AI & SaaS Outage Radar, LLM Failover Health & IODA Disruptions",
     description:
-      "Monitor real-time operational health across 20 tier-1 Cloud, AI, DevOps, Payment & Database vendors (OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel, Supabase, HashiCorp, etc.), run automated OpenAI/Anthropic LLM failover routing, compute 1-10 vendor stack blast-radius scores (0-100 + Slack/PagerDuty summaries), stream cross-vendor incidents & Georgia Tech IODA API v2 global internet outages, and execute SSRF-hardened synthetic HTTPS endpoint probes.",
+      "Monitor real-time operational health across 28 tier-1 Cloud, AI, DevOps, Payment & Database vendors (OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel, Supabase, HashiCorp, etc.), run automated 6-LLM failover routing (OpenAI/Anthropic/GCP/AWS/Groq/Cohere), compute 1-10 vendor stack blast-radius scores (0-100 + Slack/PagerDuty summaries), stream cross-vendor incidents & Georgia Tech IODA API v2 global internet outages, and execute SSRF-hardened synthetic HTTPS endpoint probes.",
     annotations: {
       ...READ_ONLY_ANNOTATIONS,
       title: "Cloud & AI Outage Radar, LLM Failover & IODA Telemetry",

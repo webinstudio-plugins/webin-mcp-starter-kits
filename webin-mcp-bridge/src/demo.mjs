@@ -159,6 +159,7 @@ async function executeSingleDemoCall(spec, { authCtx, creds, fetchImpl, timeoutM
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "X-API-Key": authCtx.apiKey,
         "X-Webin-Api-Key": authCtx.apiKey,
         "User-Agent": USER_AGENT,
       },

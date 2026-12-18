@@ -12,8 +12,10 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  API_BASE_URL,
   BRIDGE_VERSION,
   GATEWAYS,
+  KEY_VALIDATE_URL,
   TOOL_SPECS,
   TOTAL_GATEWAYS,
   TOTAL_PAID_APIS,
@@ -97,6 +99,14 @@ describe("Catalog & Tool Metadata", () => {
       );
     }
     assert.equal(UPGRADE_LINKS.polarAllAccess19, POLAR_PRO_URL);
+    assert.equal(API_BASE_URL, "https://api.webinstudio.co.kr");
+    assert.equal(TRIAL_PROVISION_URL, "https://api.webinstudio.co.kr/v1/trial-key");
+    assert.equal(KEY_VALIDATE_URL, "https://api.webinstudio.co.kr/v1/status/ai-failover");
+    assert.equal(UPGRADE_LINKS.x402Manifest, "https://api.webinstudio.co.kr/.well-known/x402.json");
+    for (const [gwKey, gw] of Object.entries(GATEWAYS)) {
+      assert.equal(gw.baseUrl, "https://api.webinstudio.co.kr", `Gateway "${gwKey}" must route through custom domain`);
+      assert.ok(!gw.baseUrl.includes("workers.dev"));
+    }
   });
 
   it("auto-infers composite modes cleanly across vertical gateways", () => {
@@ -114,6 +124,14 @@ describe("Catalog & Tool Metadata", () => {
     assert.equal(
       cve.resolveRoute({ ecosystem: "npm", name: "lodash" }).path,
       "/v1/vuln/package-audit"
+    );
+    assert.equal(
+      cve.resolveRoute({ mode: "repo_sbom_audit", packages: ["npm:lodash@4.17.20"] }).path,
+      "/v1/vuln/sbom-batch"
+    );
+    assert.equal(
+      cve.resolveRoute({ packages: ["PyPI:urllib3@1.26.4"] }).path,
+      "/v1/vuln/sbom-batch"
     );
 
     const x402 = TOOL_SPECS.find((t) => t.name === "webin_saas_ai_market_intel");
@@ -299,9 +317,10 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
         credentialsPath: file,
         fetchImpl: async (url, init) => {
           sentKeyHeader = init.headers["X-Webin-Api-Key"];
+          assert.equal(init.headers["X-API-Key"], trialKey);
           assert.equal(
             url,
-            "https://webinstudio-cve-kev-intel-api.thenthenthen.workers.dev/v1/vuln/cve-triage"
+            "https://api.webinstudio.co.kr/v1/vuln/cve-triage"
           );
           return makeFakeResponse(
             { ok: true, cveId: "CVE-2021-44228", priorityTier: "P0_ACTIVE_KEV" },
@@ -432,7 +451,7 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
     await received;
     assert.equal(lines[0].id, 1);
     assert.equal(lines[0].result.serverInfo.name, "webin-mcp");
-    assert.equal(lines[0].result.serverInfo.version, "1.3.2");
+    assert.equal(lines[0].result.serverInfo.version, "1.4.0");
     assert.equal(lines[1].id, 2);
     assert.deepEqual(lines[1].result, {});
     assert.equal(lines[2].id, 3);
@@ -441,25 +460,25 @@ describe("MCP JSON-RPC 2.0 Protocol & Built-In PLG Conversion CTA", () => {
   });
 });
 
-describe("v1.3.2 IDE Auto-Installer (--install), Live Demo (--demo), Composite Tools, Skills (--install-skill), --set-key & --suite", () => {
-  it("bumps version to 1.3.2 consistently across catalog, package.json, pyproject.toml & CLI", () => {
-    assert.equal(BRIDGE_VERSION, "1.3.2");
+describe("v1.4.0 Custom Domain (api.webinstudio.co.kr), IDE Auto-Installer, Live Demo, Composite Tools, Skills, --set-key & --suite", () => {
+  it("bumps version to 1.4.0 consistently across catalog, package.json, pyproject.toml & CLI", () => {
+    assert.equal(BRIDGE_VERSION, "1.4.0");
     const pkg = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")
     );
-    assert.equal(pkg.version, "1.3.2");
+    assert.equal(pkg.version, "1.4.0");
     const pyproj = fs.readFileSync(
       path.resolve(__dirname, "..", "pyproject.toml"),
       "utf8"
     );
-    assert.ok(pyproj.includes('version = "1.3.2"'));
+    assert.ok(pyproj.includes('version = "1.4.0"'));
 
     const cli = spawnSync(process.execPath, [BIN_PATH, "--version"], {
       encoding: "utf8",
       timeout: 10_000,
     });
     assert.equal(cli.status, 0);
-    assert.ok(cli.stdout.includes("webin-mcp 1.3.2"));
+    assert.ok(cli.stdout.includes("webin-mcp 1.4.0"));
   });
 
   it("supports --install <client> --dry-run across claude (mac/win/linux), cursor, windsurf, vscode", async () => {

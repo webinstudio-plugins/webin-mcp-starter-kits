@@ -52,6 +52,13 @@ class TestCatalogAndSchemas(unittest.TestCase):
             self.assertIs(tool["annotations"]["readOnlyHint"], True)
 
         self.assertEqual(bridge.UPGRADE_LINKS["polarAllAccess19"], POLAR_PRO_URL)
+        self.assertEqual(bridge.API_BASE_URL, "https://api.webinstudio.co.kr")
+        self.assertEqual(bridge.TRIAL_PROVISION_URL, "https://api.webinstudio.co.kr/v1/trial-key")
+        self.assertEqual(bridge.KEY_VALIDATE_URL, "https://api.webinstudio.co.kr/v1/status/ai-failover")
+        self.assertEqual(bridge.UPGRADE_LINKS["x402Manifest"], "https://api.webinstudio.co.kr/.well-known/x402.json")
+        for gw_key, gw in bridge.GATEWAYS.items():
+            self.assertEqual(gw["baseUrl"], "https://api.webinstudio.co.kr", f"Gateway {gw_key} must use custom domain")
+            self.assertNotIn("workers.dev", gw["baseUrl"])
 
     def test_composite_mode_auto_inference(self) -> None:
         sec_path, _ = bridge.TOOL_SPEC_MAP["webin_sec_edgar_intel"]["resolver"](
@@ -63,6 +70,17 @@ class TestCatalogAndSchemas(unittest.TestCase):
             {"address": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96"}
         )
         self.assertEqual(kyb_path, "/v1/kyb/wallet-sanctions")
+
+        cve_sbom_path, cve_sbom_body = bridge.TOOL_SPEC_MAP["webin_cve_kev_triage"]["resolver"](
+            {"mode": "repo_sbom_audit", "packages": ["npm:lodash@4.17.20"]}
+        )
+        self.assertEqual(cve_sbom_path, "/v1/vuln/sbom-batch")
+        self.assertEqual(cve_sbom_body["packages"], ["npm:lodash@4.17.20"])
+
+        cve_auto_path, _ = bridge.TOOL_SPEC_MAP["webin_cve_kev_triage"]["resolver"](
+            {"packages": ["PyPI:urllib3@1.26.4"]}
+        )
+        self.assertEqual(cve_auto_path, "/v1/vuln/sbom-batch")
 
         x402_path, x402_body = bridge.TOOL_SPEC_MAP["webin_saas_ai_market_intel"][
             "resolver"
@@ -149,7 +167,9 @@ class TestAutoTrialAndConversion(unittest.TestCase):
 
             # Low remaining <= 5 on HTTP 200
             def low_post(url, payload, headers, timeout):
+                self.assertEqual(url, "https://api.webinstudio.co.kr/v1/vuln/cve-triage")
                 self.assertEqual(headers["X-Webin-Api-Key"], trial_key)
+                self.assertEqual(headers["X-API-Key"], trial_key)
                 return (
                     200,
                     {"x-webin-auth-mode": "free-trial", "x-webin-trial-remaining": "4"},
@@ -232,20 +252,23 @@ class TestAutoTrialAndConversion(unittest.TestCase):
         lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "webin-mcp")
-        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.3.2")
+        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "1.4.0")
         self.assertEqual(lines[1]["result"], {})
         self.assertEqual(len(lines[2]["result"]["tools"]), 20)
 
 
-class TestV132InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
-    def test_version_1_3_2_parity(self) -> None:
-        self.assertEqual(bridge.BRIDGE_VERSION, "1.3.2")
+class TestV140InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
+    def test_version_1_4_0_parity(self) -> None:
+        self.assertEqual(bridge.BRIDGE_VERSION, "1.4.0")
+        self.assertEqual(bridge.__version__, "1.4.0")
         pyproject_txt = (BRIDGE_DIR / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "1.3.2"', pyproject_txt)
+        self.assertIn('version = "1.4.0"', pyproject_txt)
         pkg_json = json.loads((BRIDGE_DIR / "package.json").read_text(encoding="utf-8"))
-        self.assertEqual(pkg_json["version"], "1.3.2")
+        self.assertEqual(pkg_json["version"], "1.4.0")
         readme_txt = (BRIDGE_DIR / "README.md").read_text(encoding="utf-8")
         self.assertIn("<!-- mcp-name: io.github.webinstudio-plugins/webin-all-access-mcp -->", readme_txt)
+        self.assertIn("https://api.webinstudio.co.kr", readme_txt)
+        self.assertNotIn("workers.dev", readme_txt)
         self.assertIn("$19/mo", readme_txt)
         self.assertNotIn("$89/mo", readme_txt)
         self.assertNotIn("Gateway `#15`", readme_txt)
@@ -261,7 +284,7 @@ class TestV132InstallerDemoCompositesSkillsSetKeyAndSuites(unittest.TestCase):
             timeout=15,
             check=True,
         )
-        self.assertIn("webin-mcp 1.3.2", proc.stdout)
+        self.assertIn("webin-mcp 1.4.0", proc.stdout)
 
     def test_install_dry_run_all_four_clients_and_platforms(self) -> None:
         with tempfile.TemporaryDirectory() as td:

@@ -44,68 +44,73 @@
       "type": "string"
     },
     {
+      "key": "API_BASE_URL",
+      "value": "https://api.webinstudio.co.kr",
+      "type": "string"
+    },
+    {
       "key": "SEC_BASE_URL",
-      "value": "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "FDA_BASE_URL",
-      "value": "https://webinstudio-fda-clinical-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "KYB_BASE_URL",
-      "value": "https://webinstudio-kyb-sanctions-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "GOVCON_BASE_URL",
-      "value": "https://webinstudio-govcon-intel-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "CVE_BASE_URL",
-      "value": "https://webinstudio-cve-kev-intel-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "MACRO_BASE_URL",
-      "value": "https://webinstudio-macro-liquidity-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "DOMAIN_BASE_URL",
-      "value": "https://webinstudio-domain-bgp-intel-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "OSS_BASE_URL",
-      "value": "https://webinstudio-oss-supplychain-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "SCI_BASE_URL",
-      "value": "https://webinstudio-sci-citation-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "ASM_BASE_URL",
-      "value": "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "GEORISK_BASE_URL",
-      "value": "https://webinstudio-georisk-weather-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "X402_BASE_URL",
-      "value": "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     },
     {
       "key": "CLOUD_STATUS_BASE_URL",
-      "value": "https://webinstudio-cloud-status-api.thenthenthen.workers.dev",
+      "value": "https://api.webinstudio.co.kr",
       "type": "string"
     }
   ],
@@ -135,7 +140,7 @@
           "    }",
           "  }",
           "  if (needsMint) {",
-          "    const trialUrl = (pm.collectionVariables.get('X402_BASE_URL') || 'https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev') + '/v1/trial-key';",
+          "    const trialUrl = (pm.collectionVariables.get('API_BASE_URL') || pm.collectionVariables.get('X402_BASE_URL') || 'https://api.webinstudio.co.kr') + '/v1/trial-key';",
           "    pm.sendRequest({",
           "      url: trialUrl,",
           "      method: 'POST',",

@@ -30,19 +30,17 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 BRIDGE_NAME = "webin-mcp"
-BRIDGE_VERSION = "1.3.2"
+BRIDGE_VERSION = "1.4.0"
+__version__ = BRIDGE_VERSION
 MCP_PROTOCOL_VERSION = "2025-03-26"
 USER_AGENT = (
     f"webin-mcp-python/{BRIDGE_VERSION} "
     "(+https://github.com/webinstudio-plugins/webin-mcp-starter-kits)"
 )
 
-TRIAL_PROVISION_URL = (
-    "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/v1/trial-key"
-)
-KEY_VALIDATE_URL = (
-    "https://webinstudio-cloud-status-api.thenthenthen.workers.dev/v1/status/ai-failover"
-)
+API_BASE_URL = "https://api.webinstudio.co.kr"
+TRIAL_PROVISION_URL = f"{API_BASE_URL}/v1/trial-key"
+KEY_VALIDATE_URL = f"{API_BASE_URL}/v1/status/ai-failover"
 TRIAL_KEY_PREFIX = "WEBIN_TRIAL_"
 DEFAULT_TRIAL_CALLS = 25
 LOW_TRIAL_THRESHOLD = 5
@@ -73,10 +71,11 @@ SUITE_TOOLS: Dict[str, Tuple[str, ...]] = {
 }
 
 UPGRADE_LINKS: Dict[str, str] = {
+    "apiBaseUrl": API_BASE_URL,
     "polarAllAccess19": "https://buy.polar.sh/polar_cl_97McTbxJFyqKeW2kDPBGeaOxA2OtVDEKLjIZ00KV52K",
     "rapidApiHub": "https://rapidapi.com/organization/webinstudio-plugins",
     "mcpize": "https://mcpize.com/mcp/webin-intelligence-security-suite",
-    "x402Manifest": "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/.well-known/x402.json",
+    "x402Manifest": f"{API_BASE_URL}/.well-known/x402.json",
     "x402Network": "eip155:8453 (Base Mainnet USDC)",
     "portal": "https://webinstudio-plugins.github.io/webin-studio-products/",
     "support": "support@webinstudio.co.kr",
@@ -86,79 +85,79 @@ GATEWAYS: Dict[str, Dict[str, Any]] = {
     "sec": {
         "id": "sec-edgar-api",
         "name": "SEC EDGAR Form 4, 13F QoQ Diff & GAAP Financials",
-        "baseUrl": "https://webinstudio-sec-edgar-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 8,
     },
     "fda": {
         "id": "fda-clinical-api",
         "name": "US FDA Drug Approvals, Safety & ClinicalTrials.gov v2",
-        "baseUrl": "https://webinstudio-fda-clinical-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "kyb": {
         "id": "kyb-sanctions-api",
         "name": "Global Corporate KYB, GLEIF LEI & OFAC SDN Sanctions",
-        "baseUrl": "https://webinstudio-kyb-sanctions-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "govcon": {
         "id": "govcon-intel-api",
         "name": "US Federal Contracts, Defense Awards & GovCon Recompete",
-        "baseUrl": "https://webinstudio-govcon-intel-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "cve": {
         "id": "cve-kev-intel-api",
         "name": "Real-Time CVE Triage, CISA KEV, FIRST EPSS & OSV SBOM",
-        "baseUrl": "https://webinstudio-cve-kev-intel-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "macro": {
         "id": "macro-liquidity-api",
         "name": "US Fed Liquidity (TGA/ON RRP/SOFR), Treasury Debt & ECB FX",
-        "baseUrl": "https://webinstudio-macro-liquidity-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "domain": {
         "id": "domain-bgp-intel-api",
         "name": "Domain Security, Email Auth (SPF/DMARC/BIMI), RDAP & BGP/RPKI",
-        "baseUrl": "https://webinstudio-domain-bgp-intel-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "oss": {
         "id": "oss-supplychain-api",
         "name": "Open-Source Supply Chain, OpenSSF Scorecard & Google deps.dev",
-        "baseUrl": "https://webinstudio-oss-supplychain-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "sci": {
         "id": "sci-citation-api",
         "name": "AI Citation Hallucination Verifier, OpenAlex, PubMed & arXiv",
-        "baseUrl": "https://webinstudio-sci-citation-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "asm": {
         "id": "web-asm-techstack-api",
         "name": "Website Tech Stack, SecurityHeaders Drop-In, CT Subdomains & AI Policy",
-        "baseUrl": "https://webinstudio-web-asm-techstack-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 8,
     },
     "georisk": {
         "id": "georisk-weather-api",
         "name": "Global Supply-Chain Weather, USGS/NASA Hazards, Marine, AQI & Space",
-        "baseUrl": "https://webinstudio-georisk-weather-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "status": {
         "id": "cloud-status-api",
         "name": "Cloud, AI & SaaS Outage Radar, LLM Failover & Global IODA Disruptions",
-        "baseUrl": "https://webinstudio-cloud-status-api.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 6,
     },
     "x402": {
         "id": "x402-mcp-gateway",
         "name": "SaaS Pricing, 450+ AI Model Intel, <2ms Guardrails, Arb & Korea KRX",
-        "baseUrl": "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev",
+        "baseUrl": API_BASE_URL,
         "endpointsCount": 46,
     },
 }
@@ -167,8 +166,8 @@ TOTAL_GATEWAYS = len(GATEWAYS)
 TOTAL_PAID_APIS = sum(int(g["endpointsCount"]) for g in GATEWAYS.values())
 
 SERVER_INSTRUCTIONS = (
-    f"Webin Studio Unified All-Access MCP Bridge v{BRIDGE_VERSION} ({TOTAL_GATEWAYS} live Cloudflare Workers "
-    f"gateways, {TOTAL_PAID_APIS} paid commercial APIs). Prefer composite 1-call tools "
+    f"Webin Studio Unified All-Access MCP Bridge v{BRIDGE_VERSION} ({API_BASE_URL} — {TOTAL_GATEWAYS} live "
+    f"Cloudflare Workers gateways, {TOTAL_PAID_APIS}+ paid commercial APIs). Prefer composite 1-call tools "
     "`webin_due_diligence_dossier` (SEC + KYB/OFAC + Web ASM + Domain Security) and "
     "`webin_pre_deploy_safety_check` (AI/Cloud Outage Failover + CISA KEV/EPSS + OpenSSF Scorecard) "
     "to save 4-6 sequential calls & ~80% context tokens. Automatically provisions and caches "
@@ -372,7 +371,9 @@ def _resolve_govcon(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
 
 def _resolve_cve(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     mode = args.get("mode") or (
-        "package_audit"
+        "sbom_batch"
+        if args.get("packages") and not args.get("cve") and not args.get("name")
+        else "package_audit"
         if args.get("name") and not args.get("cve")
         else "vendor_advisories"
         if args.get("vendor") and not args.get("cve")
@@ -381,6 +382,8 @@ def _resolve_cve(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     routes = {
         "cve_triage": "/v1/vuln/cve-triage",
         "package_audit": "/v1/vuln/package-audit",
+        "sbom_batch": "/v1/vuln/sbom-batch",
+        "repo_sbom_audit": "/v1/vuln/sbom-batch",
         "cisa_kev_feed": "/v1/vuln/cisa-kev-feed",
         "epss_top": "/v1/vuln/epss-top",
         "vendor_advisories": "/v1/vuln/vendor-advisories",
@@ -392,6 +395,7 @@ def _resolve_cve(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
             "ecosystem": args.get("ecosystem"),
             "name": args.get("name"),
             "version": args.get("version"),
+            "packages": args.get("packages"),
             "vendor": args.get("vendor"),
             "limit": args.get("limit"),
         }
@@ -401,6 +405,8 @@ def _resolve_cve(args: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     elif mode == "package_audit":
         body.setdefault("ecosystem", "npm")
         body.setdefault("name", "lodash")
+    elif mode in ("sbom_batch", "repo_sbom_audit") and "packages" not in body:
+        body["packages"] = ["npm:lodash@4.17.20", "PyPI:urllib3@1.26.4"]
     return path, body
 
 
@@ -1090,13 +1096,14 @@ TOOL_SPECS: List[Dict[str, Any]] = [
     {
         "name": "webin_cve_kev_triage",
         "gatewayKey": "cve",
-        "title": "Real-Time CVE Triage, CISA KEV Active Exploits, FIRST EPSS & OSV SBOM",
+        "title": "Real-Time CVE Triage, CISA KEV Active Exploits, FIRST EPSS & Repo SBOM Audit",
         "description": (
             "Triage any CVE with live CISA KEV active-exploitation flags, FIRST EPSS probability, "
-            "CVSS severity, and priority tiers (P0_ACTIVE_KEV to P3), or audit npm/PyPI/Go/Cargo "
-            "packages against Google OSV.dev."
+            "CVSS severity, and priority tiers (P0_ACTIVE_KEV to P3), audit single npm/PyPI/Go/Cargo "
+            "packages, or run batch repo SBOM vulnerability audits (sbom_batch / repo_sbom_audit) "
+            "against Google OSV.dev."
         ),
-        "annotations": {**READ_ONLY_ANNOTATIONS, "title": "CVE / CISA KEV / FIRST EPSS & OSV Triage"},
+        "annotations": {**READ_ONLY_ANNOTATIONS, "title": "CVE / CISA KEV / FIRST EPSS & Repo SBOM Audit"},
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1105,6 +1112,8 @@ TOOL_SPECS: List[Dict[str, Any]] = [
                     "enum": [
                         "cve_triage",
                         "package_audit",
+                        "sbom_batch",
+                        "repo_sbom_audit",
                         "cisa_kev_feed",
                         "epss_top",
                         "vendor_advisories",
@@ -1114,6 +1123,7 @@ TOOL_SPECS: List[Dict[str, Any]] = [
                 "ecosystem": {"type": "string"},
                 "name": {"type": "string"},
                 "version": {"type": "string"},
+                "packages": {"type": "array", "items": {"type": "string"}},
                 "vendor": {"type": "string"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 50},
             },
@@ -1324,11 +1334,11 @@ TOOL_SPECS: List[Dict[str, Any]] = [
         "gatewayKey": "status",
         "title": "Cloud, AI & SaaS Outage Radar, LLM Failover Health & IODA Disruptions",
         "description": (
-            "Monitor real-time operational health across 20 tier-1 Cloud, AI, DevOps, Payment & "
+            "Monitor real-time operational health across 28 tier-1 Cloud, AI, DevOps, Payment & "
             "Database vendors (OpenAI, Anthropic, Cloudflare, GitHub, Stripe, Vercel, Supabase, "
-            "HashiCorp, etc.), run automated OpenAI/Anthropic LLM failover routing, compute 1-10 "
-            "vendor stack blast-radius scores, stream cross-vendor incidents & Georgia Tech IODA "
-            "API v2 internet outages, and execute SSRF-hardened synthetic HTTPS endpoint probes."
+            "HashiCorp, etc.), run automated 6-LLM failover routing (OpenAI/Anthropic/GCP/AWS/Groq/Cohere), "
+            "compute 1-10 vendor stack blast-radius scores, stream cross-vendor incidents & Georgia Tech "
+            "IODA API v2 internet outages, and execute SSRF-hardened synthetic HTTPS endpoint probes."
         ),
         "annotations": {
             **READ_ONLY_ANNOTATIONS,
@@ -1737,6 +1747,7 @@ class CredentialManager:
 
         headers = {
             "Accept": "application/json",
+            "X-API-Key": cleaned,
             "X-Webin-Api-Key": cleaned,
             "User-Agent": USER_AGENT,
         }
@@ -2240,6 +2251,7 @@ class WebinMcpBridgeServer:
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "X-API-Key": auth_ctx["apiKey"],
             "X-Webin-Api-Key": auth_ctx["apiKey"],
             "User-Agent": USER_AGENT,
         }
@@ -3207,6 +3219,7 @@ class WebinMcpBridgeServer:
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "X-API-Key": auth_ctx["apiKey"],
             "X-Webin-Api-Key": auth_ctx["apiKey"],
             "User-Agent": USER_AGENT,
         }
@@ -4263,6 +4276,7 @@ def _run_single_demo_call(
             {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                "X-API-Key": auth_ctx["apiKey"],
                 "X-Webin-Api-Key": auth_ctx["apiKey"],
                 "User-Agent": USER_AGENT,
             },

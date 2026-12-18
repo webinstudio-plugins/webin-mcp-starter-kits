@@ -162,6 +162,7 @@ export class CredentialManager {
         method: "GET",
         headers: {
           Accept: "application/json",
+          "X-API-Key": cleaned,
           "X-Webin-Api-Key": cleaned,
           "User-Agent": USER_AGENT,
         },

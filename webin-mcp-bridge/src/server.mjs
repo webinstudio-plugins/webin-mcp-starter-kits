@@ -1,9 +1,9 @@
 /**
- * Webin Studio Unified MCP Stdio JSON-RPC 2.0 Server (v1.3.2)
+ * Webin Studio Unified MCP Stdio JSON-RPC 2.0 Server (v1.4.0)
  *
  * Aggregates flagship commercial endpoints across all 13 live Cloudflare Workers
- * gateways (122 paid APIs) + 2 one-call multi-gateway composite workflow tools
- * behind a single zero-signup stdio MCP bridge.
+ * gateways (122+ APIs unified at https://api.webinstudio.co.kr) + 2 one-call
+ * multi-gateway composite workflow tools behind a single zero-signup stdio MCP bridge.
  */
 
 import {
@@ -29,7 +29,7 @@ import {
 import { CredentialManager } from "./credentials.mjs";
 
 export const SERVER_INSTRUCTIONS =
-  `Webin Studio Unified All-Access MCP Bridge v${BRIDGE_VERSION} (${TOTAL_GATEWAYS} live Cloudflare Workers gateways, ${TOTAL_PAID_APIS} paid commercial APIs). ` +
+  `Webin Studio Unified All-Access MCP Bridge v${BRIDGE_VERSION} (https://api.webinstudio.co.kr — ${TOTAL_GATEWAYS} live Cloudflare Workers gateways, ${TOTAL_PAID_APIS}+ paid commercial APIs). ` +
   "Prefer composite 1-call tools `webin_due_diligence_dossier` (SEC + KYB/OFAC + Web ASM + Domain Security) and " +
   "`webin_pre_deploy_safety_check` (AI/Cloud Outage Failover + CISA KEV/EPSS + OpenSSF Scorecard) to save 4-6 calls & ~80% context tokens. " +
   "Automatically provisions and caches a free 25-call cross-gateway trial key (WEBIN_TRIAL_...) on first call when WEBIN_API_KEY is not set. " +
@@ -277,6 +277,7 @@ export class WebinMcpBridgeServer {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          "X-API-Key": authCtx.apiKey,
           "X-Webin-Api-Key": authCtx.apiKey,
           "User-Agent": USER_AGENT,
         },
@@ -461,6 +462,7 @@ export class WebinMcpBridgeServer {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          "X-API-Key": authCtx.apiKey,
           "X-Webin-Api-Key": authCtx.apiKey,
           "User-Agent": USER_AGENT,
         },

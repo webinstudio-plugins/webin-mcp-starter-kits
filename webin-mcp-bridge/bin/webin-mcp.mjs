@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * webin-mcp CLI v1.3.2 — Unified All-Access MCP Stdio Bridge for Webin Studio
- * (13 Live Cloudflare Workers Edge Gateways · 122 Paid Commercial APIs · 20 MCP Tools)
+ * webin-mcp CLI v1.4.0 — Unified All-Access MCP Stdio Bridge for Webin Studio
+ * (https://api.webinstudio.co.kr · 13 Edge Gateways · 122+ Commercial APIs · 20 MCP Tools)
  *
  * Usage:
  *   webin-mcp [--suite devsecops|fintech|all] # Run MCP stdio JSON-RPC 2.0 server
